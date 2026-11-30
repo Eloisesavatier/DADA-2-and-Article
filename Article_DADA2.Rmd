@@ -12,7 +12,7 @@ output: github_document
 ## Résumé de l'article
 
 L'article est une étude comparative du microbiote de la cavité nasale antérieure et du nasopharynx chez 100 adultes sains (18–65 ans) via le séquençage amplicon de la région V4 de l'ARNr 16S (Illumina MiSeq) analysé avec DADA2. Il a été publié en novembre 2017 dans la revue frontiers in microbiology par De Boeck et al.
-Dans cette article plusieur variables sont testées comme l'âge, le sexe, le groupe sanguin, la saison, les allergies et le tabac.
+Dans cette article plusieurs variables sont testées comme l'âge, le sexe, le groupe sanguin, la saison, les allergies et le tabac.
 
 ## Principe de DADA2
 
@@ -22,33 +22,67 @@ On utilise a la fin le package phyloseq qui est utilisé pour l'analyse des donn
 
 # Préparation
 
+Dans un premier temps, on a téléchargé et importé dans Rstudio les séquences nucléiques brutes issues du séquençage qui sont les fichiers fastq trouver sur l'ENA. La liste contient 404 fichiers, soit 202 échantillons (ERR2174430 à ERR2174631), chacun avec son fichier _1 (reads forward) et son fichier _2 (reads reverse).
 
+## Apport et chargement dse métadonnées
 
 ```{r}
 metadata <- read.csv("/home/rstudio/Article-/SraRunTable.csv", header = TRUE, sep = ",")
 ```
 
+### Commentaire
+
+Le *SraRunTable.csv* décrit chaque échantillon : c'est lui qui nous dit quels échantillons viennent du nez et lesquels du nasopharynx.
+
+Le *read.csv()* permet de lire le tableau. *header = TRUE* indique que la première ligne contient les noms des colonnes, et sep = "," que les colonnes sont séparées par des virgules.
+
+### Informations sur les métadonnées
+
+Il y a 202 lignes, une par échantillon, et 37 colonnes. Les colonnes qui nous intéresse sont "Sample_name" qui contient toute l'information, codée dans le nom, par exemple CON-100-NF-S-3 et "Run" qui contient les identifiants ERR2174430 à ERR2174631. C'est la clé pour relier métadonnées et séquences.
+
+Le motif CON-xx-N-S-x sont les échantillons du nez et il y en a 86. Le motif CON-xx-NF-S-x sont les échantillons du nasopharynx et il y en a 96. Le motif NC-xx-NA-NA-x sont les contrôles négatifs et il y en a 12. Le motif PCR-xx-NA-NA-x sont les contrôles PCR et il y en a 8.
+
+
+# Chargement de dada2 et lister les fichiers.
 
 ```{r}
 library(dada2); packageVersion("dada2")
 ```
 
+*"library(dada2)"* charge le package.
+
 ```{r}
 path <- "/home/rstudio/Article-/data"
+# Après avoir décompressé le fichier, on accéde au répertoire contenant les fichiers fastq.
 list.files(path)
 ```
 
+*"path"* indique où se trouvent les FASTQ, et *"list.files(path)"* permet de vérifier que R les voit bien.
+
 ```{r}
-# Forward and reverse fastq filenames have format: SAMPLENAME_R1_001.fastq and SAMPLENAME_R2_001.fastq
 fnFs <- sort(list.files(path, pattern="1.fastq", full.names = TRUE))
 fnRs <- sort(list.files(path, pattern="2.fastq", full.names = TRUE))
-# Extract sample names, assuming filenames have format: SAMPLENAME_XXX.fastq
+
 sample.names <- sapply(strsplit(basename(fnFs), "_"), `[`, 1)
+length(fnFs); length(fnRs); head(sample.names)
 ```
+
+*fnFs* et *fnRs* sont les listes de chemins des reads forward et reverse. *sort()* les met dans le même ordre, ce qui est indispensable pour que chaque fichier forward soit associé à son reverse.
+
+*sample.names* découpe le nom du fichier au niveau du "_" et garde la première partie, ce qui donne ERR2174430.
+
+La dernière ligne de code, c'est une sécurité pour vérifier, pour savoir si l'étape précédente a bien marché avant de continuer.
+
+# Inspecter les profils de qualité de lecture
+
+## Visualisation des profils de qualité des lectures directes
 
 ```{r}
 plotQualityProfile(fnFs[1:2])
 ```
+
+## Interpretation 
+
 
 ```{r}
 plotQualityProfile(fnRs[1:2])
