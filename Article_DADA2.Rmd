@@ -3,6 +3,26 @@ title: "R Notebook"
 output: github_document
 ---
 
+---
+
+# DADA 2 sur l'article "Comparing the Healthy Nose and Nasopharynx Microbiota Reveals Continuity As Well As Niche-Specificity" 
+
+---
+
+## Résumé de l'article
+
+L'article est une étude comparative du microbiote de la cavité nasale antérieure et du nasopharynx chez 100 adultes sains (18–65 ans) via le séquençage amplicon de la région V4 de l'ARNr 16S (Illumina MiSeq) analysé avec DADA2. Il a été publié en novembre 2017 dans la revue frontiers in microbiology par De Boeck et al.
+Dans cette article plusieur variables sont testées comme l'âge, le sexe, le groupe sanguin, la saison, les allergies et le tabac.
+
+## Principe de DADA2
+
+Le principe de DADA2 (Divisive Amplicon Denoising Algorithm) repose sur une approche statistique et paramétrique conçue pour corriger les erreurs de séquençage d'Illumina et identifier, retrouver les vraies séquences biologiques présentes dans l’échantillon (les ASV, Amplicon Sequence Variants) en distinguant les variants réels des erreurs de séquençage, sans passer par le regroupement arbitraire en OTU (généralement à 97% de similarité).
+
+On utilise a la fin le package phyloseq qui est utilisé pour l'analyse des données de microbiote.
+
+# Préparation
+
+
 
 ```{r}
 metadata <- read.csv("/home/rstudio/Article-/SraRunTable.csv", header = TRUE, sep = ",")
@@ -43,7 +63,7 @@ names(filtRs) <- sample.names
 ```
 
 ```{r}
-out <- filterAndTrim(fnFs, filtFs, fnRs, filtRs, truncLen=c(170,150),
+out <- filterAndTrim(fnFs, filtFs, fnRs, filtRs, truncLen=c(200,156),
               maxN=0, maxEE=c(2,2), truncQ=2, rm.phix=TRUE,
               compress=TRUE, multithread=FALSE) 
 head(out)
@@ -111,4 +131,44 @@ colnames(track) <- c("input", "filtered", "denoisedF", "denoisedR", "merged", "n
 rownames(track) <- sample.names
 head(track)
 ```
+
+```{r}
+taxa <- assignTaxonomy(seqtab.nochim, "/home/rstudio/Article-/silva_nr99_v138.2_toGenus_trainset.fa.gz", multithread=TRUE)
+```
+
+
+```{r}
+taxa <- addSpecies(taxa, "/home/rstudio/Article-/silva_v138.2_assignSpecies.fa.gz")
+```
+
+
+```{r}
+taxa.print <- taxa 
+rownames(taxa.print) <- NULL
+head(taxa.print)
+```
+
+
+```{r}
+unqs.mock <- seqtab.nochim["Mock",]
+unqs.mock <- sort(unqs.mock[unqs.mock>0], decreasing=TRUE) # Drop ASVs absent in the Mock
+cat("DADA2 inferred", length(unqs.mock), "sample sequences present in the Mock community.\n")
+```
+
+
+```{r}
+mock.ref <- getSequences(file.path(path, "HMP_MOCK.v35.fasta"))
+match.ref <- sum(sapply(names(unqs.mock), function(x) any(grepl(x, mock.ref))))
+cat("Of those,", sum(match.ref), "were exact matches to the expected reference sequences.\n")
+```
+
+
+
+
+
+
+
+
+
+
 
