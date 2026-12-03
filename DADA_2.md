@@ -1418,36 +1418,40 @@ ord.nmds.bray <- ordinate(ps.prop, method="NMDS", distance="bray")
 ```
 
     ## Run 0 stress 0.08043117 
-    ## Run 1 stress 0.08616061 
-    ## Run 2 stress 0.08076339 
-    ## ... Procrustes: rmse 0.01052216  max resid 0.03238597 
-    ## Run 3 stress 0.1228545 
-    ## Run 4 stress 0.08076341 
-    ## ... Procrustes: rmse 0.01056556  max resid 0.03252815 
-    ## Run 5 stress 0.1228545 
+    ## Run 1 stress 0.09477226 
+    ## Run 2 stress 0.08616061 
+    ## Run 3 stress 0.143285 
+    ## Run 4 stress 0.08043117 
+    ## ... New best solution
+    ## ... Procrustes: rmse 6.354662e-07  max resid 1.661468e-06 
+    ## ... Similar to previous best
+    ## Run 5 stress 0.08076341 
+    ## ... Procrustes: rmse 0.01056504  max resid 0.03252709 
     ## Run 6 stress 0.08616061 
     ## Run 7 stress 0.08076338 
-    ## ... Procrustes: rmse 0.01052761  max resid 0.03240488 
-    ## Run 8 stress 0.08616061 
-    ## Run 9 stress 0.08076336 
-    ## ... Procrustes: rmse 0.01048907  max resid 0.03227911 
-    ## Run 10 stress 0.09477092 
-    ## Run 11 stress 0.08076339 
-    ## ... Procrustes: rmse 0.01054894  max resid 0.03247424 
-    ## Run 12 stress 0.08076337 
-    ## ... Procrustes: rmse 0.01043159  max resid 0.03209128 
-    ## Run 13 stress 0.08076337 
-    ## ... Procrustes: rmse 0.01050507  max resid 0.0323313 
-    ## Run 14 stress 0.08076337 
-    ## ... Procrustes: rmse 0.01051775  max resid 0.03237193 
-    ## Run 15 stress 0.08616061 
-    ## Run 16 stress 0.08043117 
-    ## ... Procrustes: rmse 2.241794e-06  max resid 5.311642e-06 
+    ## ... Procrustes: rmse 0.01046683  max resid 0.03220708 
+    ## Run 8 stress 0.1212044 
+    ## Run 9 stress 0.08076339 
+    ## ... Procrustes: rmse 0.01053556  max resid 0.03243025 
+    ## Run 10 stress 0.1212044 
+    ## Run 11 stress 0.1010633 
+    ## Run 12 stress 0.08043116 
+    ## ... New best solution
+    ## ... Procrustes: rmse 2.996154e-06  max resid 7.25643e-06 
     ## ... Similar to previous best
-    ## Run 17 stress 0.09477205 
-    ## Run 18 stress 0.08616061 
-    ## Run 19 stress 0.1212044 
-    ## Run 20 stress 0.09477115 
+    ## Run 13 stress 0.08616061 
+    ## Run 14 stress 0.09477174 
+    ## Run 15 stress 0.08076337 
+    ## ... Procrustes: rmse 0.01049855  max resid 0.03230826 
+    ## Run 16 stress 0.08616061 
+    ## Run 17 stress 0.1358144 
+    ## Run 18 stress 0.08043116 
+    ## ... New best solution
+    ## ... Procrustes: rmse 1.232087e-06  max resid 3.226106e-06 
+    ## ... Similar to previous best
+    ## Run 19 stress 0.08076339 
+    ## ... Procrustes: rmse 0.01053619  max resid 0.03243127 
+    ## Run 20 stress 0.08616061 
     ## *** Best solution repeated 1 times
 
 ### Commentaires
