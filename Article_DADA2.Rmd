@@ -19,9 +19,7 @@ Pour cela, ils ont prélevé des écouvillons du nez et du nasopharynx chez des 
 
 ## Principe de DADA2
 
-Le principe de DADA2 (Divisive Amplicon Denoising Algorithm) repose sur une approche statistique et paramétrique conçue pour corriger les erreurs de séquençage d'Illumina et identifier, retrouver les vraies séquences biologiques présentes dans l’échantillon (les ASV, Amplicon Sequence Variants) en distinguant les variants réels des erreurs de séquençage, sans passer par le regroupement arbitraire en OTU. Le modèles'appuie sur les scores de qualité des lectures pour estimer le taux d'erreur.
-
-On utilise a la fin le package phyloseq qui est utilisé pour l'analyse des données de microbiote.
+Le principe de DADA2 (Divisive Amplicon Denoising Algorithm) repose sur une approche statistique et paramétrique conçue pour corriger les erreurs de séquençage d'Illumina et identifier, retrouver les vraies séquences biologiques présentes dans l’échantillon (les ASV, Amplicon Sequence Variants) en distinguant les variants réels des erreurs de séquençage, sans passer par le regroupement arbitraire en OTU. Le modèle s'appuie sur les scores de qualité des lectures pour estimer le taux d'erreur.
 
 ---
 
