@@ -141,6 +141,9 @@ plotQualityProfile(fnRs[1:20], aggregate = TRUE)
 
 On visualise la qualité des reads forward et reverse pour deux échantillons, afin de choisir la longueur de troncature avant que la qualité moyenne ne chute trop.
 
+---
+
+# Filtrer et découper
 
 ```{r}
 filtFs <- file.path(path, "filtered", paste0(sample.names, "_F_filt.fastq.gz"))
@@ -151,12 +154,13 @@ names(filtRs) <- sample.names
 
 ```{r}
 out <- filterAndTrim(fnFs, filtFs, fnRs, filtRs, truncLen=c(240,156),
-              maxN=0, maxEE=c(2,2), truncQ=2, rm.phix=TRUE,
-              compress=TRUE, multithread=FALSE) 
+                     trimLeft = c(0, 35), maxN=0, maxEE=c(2,2), 
+                     truncQ=2, rm.phix=TRUE,
+                     compress=TRUE, multithread=FALSE) 
 head(out)
 ```
 
-
+# Les taux d'erreur
 
 ```{r}
 errF <- learnErrors(filtFs, multithread=TRUE)
@@ -173,6 +177,10 @@ errR <- learnErrors(filtRs, multithread=TRUE)
 plotErrors(errF, nominalQ=TRUE)
 ```
 
+---
+
+# Inférence d'échantillon
+
 ```{r}
 dadaFs <- dada(filtFs, err=errF, multithread=TRUE)
 ```
@@ -185,11 +193,17 @@ dadaRs <- dada(filtRs, err=errR, multithread=TRUE)
 dadaFs[[1]]
 ```
 
+# Fusionner les lectures appariées
+
 ```{r}
 mergers <- mergePairs(dadaFs, filtFs, dadaRs, filtRs, verbose=TRUE)
 # Inspect the merger data.frame from the first sample
 head(mergers[[1]])
 ```
+
+---
+
+# Construire une table de séquence
 
 ```{r}
 seqtab <- makeSequenceTable(mergers)
@@ -202,6 +216,10 @@ dim(seqtab)
 table(nchar(getSequences(seqtab)))
 ```
 
+---
+
+# Supprimer les chimères
+
 ```{r}
 seqtab.nochim <- removeBimeraDenovo(seqtab, method="consensus", multithread=TRUE, verbose=TRUE)
 dim(seqtab.nochim)
@@ -211,6 +229,10 @@ dim(seqtab.nochim)
 sum(seqtab.nochim)/sum(seqtab)
 ```
 
+---
+
+# Suivi des lectures
+
 ```{r}
 getN <- function(x) sum(getUniques(x))
 track <- cbind(out, sapply(dadaFs, getN), sapply(dadaRs, getN), sapply(mergers, getN), rowSums(seqtab.nochim))
@@ -219,6 +241,10 @@ colnames(track) <- c("input", "filtered", "denoisedF", "denoisedR", "merged", "n
 rownames(track) <- sample.names
 head(track)
 ```
+
+---
+
+# Attribuer une taxonomie
 
 ```{r}
 taxa <- assignTaxonomy(seqtab.nochim, "/home/rstudio/Article-/silva_nr99_v138.2_toGenus_trainset.fa.gz", multithread=TRUE)
@@ -236,6 +262,9 @@ rownames(taxa.print) <- NULL
 head(taxa.print)
 ```
 
+---
+
+# Évaluer la précision
 
 ```{r}
 unqs.mock <- seqtab.nochim["Mock",]
@@ -249,6 +278,75 @@ mock.ref <- getSequences(file.path(path, "HMP_MOCK.v35.fasta"))
 match.ref <- sum(sapply(names(unqs.mock), function(x) any(grepl(x, mock.ref))))
 cat("Of those,", sum(match.ref), "were exact matches to the expected reference sequences.\n")
 ```
+
+# Phyloseq
+
+## Principe phyloseq
+
+
+
+### Instalation igraph, phyloseq, Biostring et ggplot2
+```{r}
+install.packages("igraph", type = "source")
+BiocManager::install("phyloseq", update = FALSE)
+
+library(phyloseq); packageVersion("phyloseq")
+```
+
+
+```{r}
+library(Biostrings); packageVersion("Biostrings")
+```
+
+
+```{r}
+library(ggplot2); packageVersion("ggplot2")
+```
+
+```{r}
+theme_set(theme_bw())
+```
+
+
+---
+
+```{r}
+samples.out <- rownames(seqtab.nochim)
+subject <- sapply(strsplit(samples.out, "D"), `[`, 1)
+gender <- substr(subject,1,1)
+subject <- substr(subject,2,999)
+day <- as.integer(sapply(strsplit(samples.out, "D"), `[`, 2))
+samdf <- data.frame(Subject=subject, Gender=gender, Day=day)
+samdf$When <- "Early"
+samdf$When[samdf$Day>100] <- "Late"
+rownames(samdf) <- samples.out
+```
+
+
+
+```{r}
+ps <- phyloseq(otu_table(seqtab.nochim, taxa_are_rows=FALSE),
+               sample_data(samdf),
+               tax_table(taxa))
+ps <- prune_samples(sample_names(ps) != "Mock", ps) 
+```
+
+---
+
+```{r}
+dna <- Biostrings::DNAStringSet(taxa_names(ps))
+names(dna) <- taxa_names(ps)
+ps <- merge_phyloseq(ps, dna)
+taxa_names(ps) <- paste0("ASV", seq(ntaxa(ps)))
+ps
+```
+
+
+
+
+
+
+
 
 
 
