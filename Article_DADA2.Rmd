@@ -14,6 +14,10 @@ output: github_document
 L'article est une étude comparative du microbiote de la cavité nasale antérieure et du nasopharynx chez 100 adultes sains (18–65 ans) via le séquençage amplicon de la région V4 de l'ARNr 16S (Illumina MiSeq) analysé avec DADA2. Il a été publié en novembre 2017 dans la revue frontiers in microbiology par De Boeck et al.
 Dans cette article plusieurs variables sont testées comme l'âge, le sexe, le groupe sanguin, la saison, les allergies et le tabac.
 
+Les voies respiratoires supérieures abritent un microbiote qui peut protéger contre les pathogènes ou, au contraire, favoriser certaines infections. Le nez et le nasopharynx sont deux sites voisins, mais leur microbiote avait rarement été comparé chez les mêmes personnes. L'objectif des cherchers, était donc de comparer ces deux niches chez des adultes en bonne santé.
+
+Pour cela, ils ont prélevé des écouvillons du nez et du nasopharynx chez des adultes sains de 18 à 65 ans. Après contrôle qualité, 84 échantillons du nez et 92 du nasopharynx ont été conservés. La région V4 du gène de l'ARNr 16S a été amplifiée avec les amorces 515F/806R, puis séquencée sur Illumina MiSeq en 2 × 250 pb. Les séquences ont été analysées avec DADA2 (version 1.4.0) pour obtenir des variants de séquences (ASVs), et la taxonomie a été assignée avec la base de données SILVA (version 123).
+
 ## Principe de DADA2
 
 Le principe de DADA2 (Divisive Amplicon Denoising Algorithm) repose sur une approche statistique et paramétrique conçue pour corriger les erreurs de séquençage d'Illumina et identifier, retrouver les vraies séquences biologiques présentes dans l’échantillon (les ASV, Amplicon Sequence Variants) en distinguant les variants réels des erreurs de séquençage, sans passer par le regroupement arbitraire en OTU. Le modèles'appuie sur les scores de qualité des lectures pour estimer le taux d'erreur.
