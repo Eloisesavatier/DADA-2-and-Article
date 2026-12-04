@@ -109,7 +109,7 @@ De 0 a environ 150 pb, la moyenne des scores de qualité est très bonne, autour
 
 Le nombre de lectures est de 60 203 pour ERR2174430 et de 38 473 pour ERR2174431. C'est bien au-dessus du seuil de 1000 lectures que l'article utilise pour garder un échantillon.
 
-## Interpretation 
+## Interprétation 
 
 Les lectures forward ont une bonne qualité (Q > 35) jusqu'à environ 150 pb, puis la qualité diminue progressivement, avec une chute nette après environ 240 pb. On tronquera donc les lectures forward avant cette position.
 
@@ -122,20 +122,16 @@ On a donc de marge. Par exemple, si on choisi 220 (forward) + 160 (reverse) = 38
 plotQualityProfile(fnFs[1:20], aggregate = TRUE)
 ```
 
+*plotQualityProfile()* est la fonction de DADA2 qui trace la qualité des lectures à chaque position. *fnFs* est la liste des chemins des fichiers forward (_1.fastq.gz).*[1:20]* sélectionne les 20 premiers fichiers de cette liste.
+*aggregate = TRUE* permet de combiner ces 20 fichiers en un seul profil, au lieu de faire un graphique par fichier.
+
 Ce graphique permet de vérifier la qualité sur un plus grand nombre d'échantillons, dans un seul graphique car 2 échantillons peuvent ne pas être représentatifs des 202 échantillons.
 
 Avec *plotQualityProfile(fnFs[1:2])*, on n'a regardé que 2 échantillons sur 202. C'est peu et ces deux-là pourraient être particulièrement bons ou mauvais, et on risque de choisir des paramètres de filtrage qui ne conviennent pas au reste des données.
 
 Pour regarder plus d'échantillons, on aurai pu écrire *fnFs[1:20]* sans rien d'autre. On aurai obtenu 20 petits graphiques séparés, difficiles à lire et à comparer. L'option *aggregate = TRUE* résout ce problème. Elle regroupe les lectures des 20 premier fichiers dans un seul graphique. On voit ainsi la qualité moyenne sur 20 échantillons d'un coup, ce qui est plus représentatif et plus lisible.
 
-
-
-## Commentaires
-
-plotQualityProfile() est la fonction de DADA2 qui trace la qualité des reads à chaque position.
-fnFs est la liste des chemins des fichiers forward (_1.fastq.gz).
-[1:20] sélectionne les 20 premiers fichiers de cette liste.
-aggregate = TRUE combine ces 20 fichiers en un seul profil, au lieu de faire un graphique par fichier.
+Le graphique mélange des échantillons du nez et du nasopharynx. Ce n'est pas un problème, car la qualité des lectures dépend du séquençage et non de l'origine de l'échantillon. Il permet de vérifier que les paramètres de troncature choisis conviennent à l'ensemble des échantillons.
 
 ## Lectures reverse
 
@@ -143,16 +139,24 @@ aggregate = TRUE combine ces 20 fichiers en un seul profil, au lieu de faire un 
 plotQualityProfile(fnRs[1:2])
 ```
 
-Les reverse ont des problèmes au début : les auteurs ont coupé les 35 premières bases de tous les reads reverse, car elles contenaient souvent des bases non déterminées (des N).
-
-
 ```{r}
 plotQualityProfile(fnRs[1:20], aggregate = TRUE)
 ```
 
-## Interpretation
+## Commentaires
 
-On visualise la qualité des reads forward et reverse pour deux échantillons, afin de choisir la longueur de troncature avant que la qualité moyenne ne chute trop.
+Les 30 premiers cycles posent problème.
+Les lignes orange descendent jusqu'à 0 autour des cycles 5 à 30. Un score de 0 correspond à une base non déterminée (un N). C'est exactement ce que décrit l'article : les auteurs ont coupé les 35 premières bases de tous les lectures reverse, car elles contenaient souvent des bases non déterminées. Et le graphique confirme ce choix. De 35 à environ 150 pb, la qualité moyenne est bonne (Q32-37), avec quelques creux. Après 150 pb, la qualité baisse nettement, et après 200 pb elle passe sous Q25.
+
+Comme prévu, les reverse sont moins bons que les forward. C'est classique avec Illumina.
+
+## Interprétation
+
+Les bases non déterminées (N) sont un problème car DADA2 n'accepte aucun N. Une lecture qui contient un seul N est éliminé en entier donc si on ne coupe pas le début des reverse, on risque de perdre beaucoup de reads à cause de quelques bases au début.
+
+La lecture reverse garde ses bases 36 à 160, ce qui correspond aux positions 94 à 218 de la région V4 (environ 253 pb). La lecture forward couvre les positions 1 à 240. Les deux se chevauchent donc sur environ 125 pb, alors que DADA2 n'a besoin que de 12 pb. En revanche, comme on coupe le début des reverse, les séquences fusionnées seront peut-être un peu plus courtes que 253 pb.
+
+Pour conclure, les lectures reverse ont une qualité plus faible que les forward. Leurs 30 premiers cycles contiennent des bases non déterminées (Q = 0), comme le dit l'article, qui ont retiré les 35 premières bases des lectures reverse. Après environ 150 pb, la qualité diminue fortement. On choisit donc *trimLeft = c(0, 35)* et *truncLen = c(240, 160)*. Le chevauchement d'environ 125 pb reste largement suffisant pour fusionner les paires.
 
 ---
 
@@ -177,7 +181,13 @@ head(out)
 saveRDS(out, "out_filterAndTrim.rds")
 ```
 
+truncLen c(240, 160) F correct jusqu'à environ 240 pb ; R chute après environ 150-160 pb
 
+trimLeft c(0, 35) N au début des reverse (graphique et article)
+
+maxN = 0 DADA2 n'accepte pas les N
+
+maxEE = c(2, 2) L'article utilise 3, un peu plus permissif ; on garde la valeur du tutoriel
 
 # Les taux d'erreur
 
