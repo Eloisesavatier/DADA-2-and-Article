@@ -129,6 +129,14 @@ Avec *plotQualityProfile(fnFs[1:2])*, on n'a regardé que 2 échantillons sur 20
 Pour regarder plus d'échantillons, on aurai pu écrire *fnFs[1:20]* sans rien d'autre. On aurai obtenu 20 petits graphiques séparés, difficiles à lire et à comparer. L'option *aggregate = TRUE* résout ce problème. Elle regroupe les lectures des 20 premier fichiers dans un seul graphique. On voit ainsi la qualité moyenne sur 20 échantillons d'un coup, ce qui est plus représentatif et plus lisible.
 
 
+
+## Commentaires
+
+plotQualityProfile() est la fonction de DADA2 qui trace la qualité des reads à chaque position.
+fnFs est la liste des chemins des fichiers forward (_1.fastq.gz).
+[1:20] sélectionne les 20 premiers fichiers de cette liste.
+aggregate = TRUE combine ces 20 fichiers en un seul profil, au lieu de faire un graphique par fichier.
+
 ## Lectures reverse
 
 ```{r}
