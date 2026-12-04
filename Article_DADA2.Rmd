@@ -156,7 +156,7 @@ Les bases non déterminées (N) sont un problème car DADA2 n'accepte aucun N. U
 
 La lecture reverse garde ses bases 36 à 160, ce qui correspond aux positions 94 à 218 de la région V4 (environ 253 pb). La lecture forward couvre les positions 1 à 240. Les deux se chevauchent donc sur environ 125 pb, alors que DADA2 n'a besoin que de 12 pb. En revanche, comme on coupe le début des reverse, les séquences fusionnées seront peut-être un peu plus courtes que 253 pb.
 
-Pour conclure, les lectures reverse ont une qualité plus faible que les forward. Leurs 30 premiers cycles contiennent des bases non déterminées (Q = 0), comme le dit l'article, qui ont retiré les 35 premières bases des lectures reverse. Après environ 150 pb, la qualité diminue fortement. On choisit donc *trimLeft = c(0, 35)* et *truncLen = c(240, 160)*. Le chevauchement d'environ 125 pb reste largement suffisant pour fusionner les paires.
+Pour conclure, les lectures reverse ont une qualité plus faible que les forward. Leurs 30 premiers cycles contiennent des bases non déterminées (Q = 0), comme le dit l'article, qu'ils ont retiré les 35 premières bases des lectures reverse. Après environ 150 pb, la qualité diminue fortement. On choisit donc *trimLeft = c(0, 35)* et *truncLen = c(240, 160)*. Le chevauchement d'environ 125 pb reste largement suffisant pour fusionner les paires.
 
 ---
 
@@ -168,6 +168,12 @@ filtRs <- file.path(path, "filtered", paste0(sample.names, "_R_filt.fastq.gz"))
 names(filtFs) <- sample.names
 names(filtRs) <- sample.names
 ```
+
+Ici, on ne filtre pas encore. On prépare seulement les noms et l'emplacement des futurs fichiers filtrés.
+
+*paste0(sample.names, "_F_filt.fastq.gz")* permet de coller chaque nom d'échantillon avec la fin *_F_filt.fastq.gz*, ce qui donne par exemple ERR2174430_F_filt.fastq.gz.
+
+On définit les noms et l'emplacement des fichiers filtrés, qui seront enregistrés dans un sous-dossier *filtered*. Chaque chemin est nommé par l'identifiant de son échantillon, pour que les résultats des étapes suivantes gardent ces noms.
 
 
 ```{r, cache=TRUE}
@@ -188,6 +194,8 @@ trimLeft c(0, 35) N au début des reverse (graphique et article)
 maxN = 0 DADA2 n'accepte pas les N
 
 maxEE = c(2, 2) L'article utilise 3, un peu plus permissif ; on garde la valeur du tutoriel
+
+---
 
 # Les taux d'erreur
 
