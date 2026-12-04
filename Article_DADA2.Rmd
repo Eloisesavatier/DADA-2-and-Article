@@ -16,9 +16,11 @@ Dans cette article plusieurs variables sont testées comme l'âge, le sexe, le g
 
 ## Principe de DADA2
 
-Le principe de DADA2 (Divisive Amplicon Denoising Algorithm) repose sur une approche statistique et paramétrique conçue pour corriger les erreurs de séquençage d'Illumina et identifier, retrouver les vraies séquences biologiques présentes dans l’échantillon (les ASV, Amplicon Sequence Variants) en distinguant les variants réels des erreurs de séquençage, sans passer par le regroupement arbitraire en OTU (généralement à 97% de similarité).
+Le principe de DADA2 (Divisive Amplicon Denoising Algorithm) repose sur une approche statistique et paramétrique conçue pour corriger les erreurs de séquençage d'Illumina et identifier, retrouver les vraies séquences biologiques présentes dans l’échantillon (les ASV, Amplicon Sequence Variants) en distinguant les variants réels des erreurs de séquençage, sans passer par le regroupement arbitraire en OTU. Le modèles'appuie sur les scores de qualité des lectures pour estimer le taux d'erreur.
 
 On utilise a la fin le package phyloseq qui est utilisé pour l'analyse des données de microbiote.
+
+---
 
 # Préparation
 
@@ -42,6 +44,7 @@ Il y a 202 lignes, une par échantillon, et 37 colonnes. Les colonnes qui nous i
 
 Le motif CON-xx-N-S-x sont les échantillons du nez et il y en a 86. Le motif CON-xx-NF-S-x sont les échantillons du nasopharynx et il y en a 96. Le motif NC-xx-NA-NA-x sont les contrôles négatifs et il y en a 12. Le motif PCR-xx-NA-NA-x sont les contrôles PCR et il y en a 8.
 
+---
 
 # Chargement de dada2 et lister les fichiers.
 
@@ -73,20 +76,70 @@ length(fnFs); length(fnRs); head(sample.names)
 
 La dernière ligne de code, c'est une sécurité pour vérifier, pour savoir si l'étape précédente a bien marché avant de continuer.
 
+---
+
 # Inspecter les profils de qualité de lecture
 
 ## Visualisation des profils de qualité des lectures directes
+
+## Lectures forward
 
 ```{r}
 plotQualityProfile(fnFs[1:2])
 ```
 
+*plotQualityProfile()* permet d'afficher la qualité des lectures position par position, pour les 2 premiers fichiers forward.
+
+Ces deux graphique permettent de regarder la qualité du séquençage ADN le long de la lecture pour 2 échantillons individuellement. Concrètement, il montre à quel moment la qualié des données commence à chuter pour savoir où couper et nettoyer les séquences avant de les analyser. Les lectures Illumina perdent en qualité vers la fin. On coupe les reads un peu avant cette chute à l'étape de filtrage.
+
+Les 2 échantillons sont ERR2174430 (qui est l'echantillon du nasopharynx du participant 100 (CON-100-NF-S-3)) et ERR2174431 (qui est l'echantillon du nez du participant 100 (CON-100-N-S-3)).
+
+Détails sur les graphes :
+
+  - L'axe horizontal c'est la position dans le read, de 1 à environ 250 pb.
+  - L'axe vertical c'est le score de qualité (Q-score). Le score Q30 correspond à une probabilité d'erreur d'une base sur 1000, donc une précision de 99,9%.
+  - Le fond gris est la répartition des scores de qualité à chaque position
+  - La ligne verte, elle correspond à la moyenne des scores de qualité.
+  - La ligne orange quand elle est plein c'est la médian et quand elle est en pointillés c'est les quartiles 25% et 75%.
+  
+## Commentaires
+
+De 0 a environ 150 pb, la moyenne des scores de qualité est très bonne, autour de Q35-37, donc moins d'une erreur sur 1 000 bases. Puis, à partir d'environ 150 pb, la qualité commence à baisser, et les lignes orange (quartiles) plongent par endroits. Une partie des reads devient mauvaise. Entre 200 et 240 pb, la moyenne tourne autour de Q30, ce qui reste correct. Après environ 240 pb, la chute est nette : la moyenne descend vers Q24.
+
+Le nombre de reads est de 60 203 pour ERR2174430 et de 38 473 pour ERR2174431. C'est bien au-dessus du seuil de 1 000 reads que l'article utilise pour garder un échantillon.
+
 ## Interpretation 
 
+Les lectures forward ont une bonne qualité (Q > 35) jusqu'à environ 150 pb, puis la qualité diminue progressivement, avec une chute nette après environ 240 pb. On tronquera donc les lectures forward avant cette position.
+
+La région V4 fait environ 253 pb sans les amorces. Pour que les lectures forward et reverse se chevauchent au moment de la fusion, il faut que troncature forward + troncature reverse supérieur ou égale 253 + environ 20 pb.
+
+On a donc de marge. Par exemple, si on choisi 220 (forward) + 160 (reverse) = 380 pb, soit environ 127 pb de chevauchement. On peut se permettre de couper les lectures forward vers **220-240** pour éliminer la fin de mauvaise qualité.
+
+
+```{r}
+plotQualityProfile(fnFs[1:20], aggregate = TRUE)
+```
+
+Deux échantillons peuvent ne pas être représentatifs
+vérifié sur plus d'échantillons
+
+## Lectures reverse
 
 ```{r}
 plotQualityProfile(fnRs[1:2])
 ```
+
+Les reverse ont des problèmes au début : les auteurs ont coupé les 35 premières bases de tous les reads reverse, car elles contenaient souvent des bases non déterminées (des N).
+
+
+```{r}
+plotQualityProfile(fnRs[1:20], aggregate = TRUE)
+```
+
+## Interpretation
+
+On visualise la qualité des reads forward et reverse pour deux échantillons, afin de choisir la longueur de troncature avant que la qualité moyenne ne chute trop.
 
 
 ```{r}
@@ -97,11 +150,12 @@ names(filtRs) <- sample.names
 ```
 
 ```{r}
-out <- filterAndTrim(fnFs, filtFs, fnRs, filtRs, truncLen=c(200,156),
+out <- filterAndTrim(fnFs, filtFs, fnRs, filtRs, truncLen=c(240,156),
               maxN=0, maxEE=c(2,2), truncQ=2, rm.phix=TRUE,
               compress=TRUE, multithread=FALSE) 
 head(out)
 ```
+
 
 
 ```{r}
