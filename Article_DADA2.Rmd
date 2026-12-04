@@ -71,7 +71,7 @@ sample.names <- sapply(strsplit(basename(fnFs), "_"), `[`, 1)
 length(fnFs); length(fnRs); head(sample.names)
 ```
 
-*fnFs* et *fnRs* sont les listes de chemins des reads forward et reverse. *sort()* les met dans le même ordre, ce qui est indispensable pour que chaque fichier forward soit associé à son reverse.
+*fnFs* et *fnRs* sont les listes de chemins des lectures forward et reverse. *sort()* les met dans le même ordre, ce qui est indispensable pour que chaque fichier forward soit associé à son reverse.
 
 *sample.names* découpe le nom du fichier au niveau du "_" et garde la première partie, ce qui donne ERR2174430.
 
