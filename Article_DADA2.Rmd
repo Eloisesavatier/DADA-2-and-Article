@@ -106,7 +106,7 @@ Détails sur les graphes :
 
 De 0 a environ 150 pb, la moyenne des scores de qualité est très bonne, autour de Q35-37, donc moins d'une erreur sur 1 000 bases. Puis, à partir d'environ 150 pb, la qualité commence à baisser, et les lignes orange (quartiles) plongent par endroits. Une partie des reads devient mauvaise. Entre 200 et 240 pb, la moyenne tourne autour de Q30, ce qui reste correct. Après environ 240 pb, la chute est nette : la moyenne descend vers Q24.
 
-Le nombre de reads est de 60 203 pour ERR2174430 et de 38 473 pour ERR2174431. C'est bien au-dessus du seuil de 1 000 reads que l'article utilise pour garder un échantillon.
+Le nombre de reads est de 60 203 pour ERR2174430 et de 38 473 pour ERR2174431. C'est bien au-dessus du seuil de 1000 lectures que l'article utilise pour garder un échantillon.
 
 ## Interpretation 
 
