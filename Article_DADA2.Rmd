@@ -75,7 +75,7 @@ length(fnFs); length(fnRs); head(sample.names)
 
 *sample.names* découpe le nom du fichier au niveau du "_" et garde la première partie, ce qui donne ERR2174430.
 
-La dernière ligne de code, c'est une sécurité pour vérifier, pour savoir si l'étape précédente a bien marché avant de continuer.
+La dernière ligne de code, c'est une sécurité pour vérifier, pour savoir si l'étape précédente a bien fonctionné avant de continuer.
 
 ---
 
