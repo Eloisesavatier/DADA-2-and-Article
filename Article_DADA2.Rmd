@@ -35,7 +35,7 @@ metadata <- read.csv("/home/rstudio/Article-/SraRunTable.csv", header = TRUE, se
 
 ### Commentaire
 
-Le *SraRunTable.csv* décrit chaque échantillon : c'est lui qui nous dit quels échantillons viennent du nez et lesquels du nasopharynx.
+Le *SraRunTable.csv* décrit chaque échantillon, c'est lui qui nous dit quels échantillons viennent du nez et lesquels du nasopharynx.
 
 Le *read.csv()* permet de lire le tableau. *header = TRUE* indique que la première ligne contient les noms des colonnes, et sep = "," que les colonnes sont séparées par des virgules.
 
@@ -61,7 +61,7 @@ path <- "/home/rstudio/Article-/data"
 list.files(path)
 ```
 
-*"path"* indique où se trouvent les FASTQ, et *"list.files(path)"* permet de vérifier que R les voit bien.
+*"path"* indique où se trouvent les fastq, et *"list.files(path)"* permet de vérifier que R les voit bien.
 
 ```{r}
 fnFs <- sort(list.files(path, pattern="1.fastq", full.names = TRUE))
