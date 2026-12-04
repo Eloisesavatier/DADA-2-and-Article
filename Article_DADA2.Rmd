@@ -152,13 +152,18 @@ names(filtFs) <- sample.names
 names(filtRs) <- sample.names
 ```
 
-```{r}
+```{r, cache=TRUE}
 out <- filterAndTrim(fnFs, filtFs, fnRs, filtRs, truncLen=c(240,156),
                      trimLeft = c(0, 35), maxN=0, maxEE=c(2,2), 
                      truncQ=2, rm.phix=TRUE,
                      compress=TRUE, multithread=FALSE) 
 head(out)
 ```
+```{r}
+saveRDS(out, "out_filterAndTrim.rds")
+```
+
+
 
 # Les taux d'erreur
 
