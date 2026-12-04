@@ -183,17 +183,16 @@ out <- filterAndTrim(fnFs, filtFs, fnRs, filtRs, truncLen=c(240,156),
                      compress=TRUE, multithread=FALSE) 
 head(out)
 ```
+
 ```{r}
 saveRDS(out, "out_filterAndTrim.rds")
 ```
 
-truncLen c(240, 160) F correct jusqu'à environ 240 pb ; R chute après environ 150-160 pb
+On a choisi *truncLen = c(240, 160)* car les letures forward sont correct jusqu'à environ 240 pb et les lectures revers chute après environ 150-160 pb.*trimLeft = c(0, 35)*,car il y a des bases non déterminées (N) au début des reverse. *maxN = 0* car DADA2 n'accepte pas les bases non déterminées (N). On a choisi maxEE = c(2, 2) alors que l'article utilise 3 qui est un peu plus permissif.
 
-trimLeft c(0, 35) N au début des reverse (graphique et article)
+head(out) affiche, pour les premiers échantillons, le nombre de reads avant (reads.in) et après (reads.out) le filtrage.
 
-maxN = 0 DADA2 n'accepte pas les N
-
-maxEE = c(2, 2) L'article utilise 3, un peu plus permissif ; on garde la valeur du tutoriel
+Cette étape est longue car elle traite plus de 10 millions lectures répartis dans 404 fichiers. Chaque lecture est tronqué, filtré selon sa qualité. C'est pour cela que l'on a utilisé le ligne de code *saveRDS(out, "out_filterAndTrim.rds")* pour éviter de tout relancer. Ensuite, pour ne pas refaire le filtrage à chaque fois que l'on génère le md (Knit), on ajoute *cache = TRUE* en haut du bloc. Cela permet de garder le résultat du bloc en mémoire et ne le recalcule que si l'on modifie le code.
 
 ---
 
