@@ -11,8 +11,7 @@ output: github_document
 
 ## Résumé de l'article
 
-L'article est une étude comparative du microbiote de la cavité nasale antérieure et du nasopharynx chez 100 adultes sains (18–65 ans) via le séquençage amplicon de la région V4 de l'ARNr 16S (Illumina MiSeq) analysé avec DADA2. Il a été publié en novembre 2017 dans la revue frontiers in microbiology par De Boeck et al.
-Dans cette article plusieurs variables sont testées comme l'âge, le sexe, le groupe sanguin, la saison, les allergies et le tabac.
+L'article est une étude comparative du microbiote de la cavité nasale antérieure et du nasopharynx chez 100 adultes sains via le séquençage amplicon de la région V4 de l'ARNr 16S analysé avec DADA2. Il a été publié en novembre 2017 dans la revue frontiers in microbiology par De Boeck et al. Dans cette article, plusieurs variables sont testées comme l'âge, le sexe, le groupe sanguin, la saison, les allergies et le tabac.
 
 Les voies respiratoires supérieures abritent un microbiote qui peut protéger contre les pathogènes ou, au contraire, favoriser certaines infections. Le nez et le nasopharynx sont deux sites voisins, mais leur microbiote avait rarement été comparé chez les mêmes personnes. L'objectif des cherchers, était donc de comparer ces deux niches chez des adultes en bonne santé.
 
