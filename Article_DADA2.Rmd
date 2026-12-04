@@ -27,7 +27,7 @@ Le principe de DADA2 (Divisive Amplicon Denoising Algorithm) repose sur une appr
 
 Dans un premier temps, on a téléchargé et importé dans Rstudio les séquences nucléiques brutes issues du séquençage qui sont les fichiers fastq trouver sur l'ENA. La liste contient 404 fichiers, soit 202 échantillons (ERR2174430 à ERR2174631), chacun avec son fichier _1 (reads forward) et son fichier _2 (reads reverse).
 
-## Apport et chargement dse métadonnées
+## Apport et chargement des métadonnées
 
 ```{r}
 metadata <- read.csv("/home/rstudio/Article-/SraRunTable.csv", header = TRUE, sep = ",")
@@ -91,23 +91,23 @@ plotQualityProfile(fnFs[1:2])
 
 *plotQualityProfile()* permet d'afficher la qualité des lectures position par position, pour les 2 premiers fichiers forward.
 
-Ces deux graphique permettent de regarder la qualité du séquençage ADN le long de la lecture pour 2 échantillons individuellement. Concrètement, il montre à quel moment la qualié des données commence à chuter pour savoir où couper et nettoyer les séquences avant de les analyser. Les lectures Illumina perdent en qualité vers la fin. On coupe les reads un peu avant cette chute à l'étape de filtrage.
+Ces deux graphique permettent de regarder la qualité du séquençage ADN le long de la lecture pour les 2 premiers échantillons individuellement. Concrètement, il montre à quel moment la qualié des données commence à chuter pour savoir où couper et nettoyer les séquences avant de les analyser. Les lectures Illumina perdent en qualité vers la fin. On coupe les reads un peu avant cette chute à l'étape de filtrage.
 
 Les 2 échantillons sont ERR2174430 (qui est l'echantillon du nasopharynx du participant 100 (CON-100-NF-S-3)) et ERR2174431 (qui est l'echantillon du nez du participant 100 (CON-100-N-S-3)).
 
-Détails sur les graphes :
+Détails sur les graphiques :
 
-  - L'axe horizontal c'est la position dans le read, de 1 à environ 250 pb.
+  - L'axe horizontal c'est la position dans la lecture, de 1 à environ 250 pb.
   - L'axe vertical c'est le score de qualité (Q-score). Le score Q30 correspond à une probabilité d'erreur d'une base sur 1000, donc une précision de 99,9%.
-  - Le fond gris est la répartition des scores de qualité à chaque position
+  - Le fond gris est la répartition des scores de qualité à chaque position.
   - La ligne verte, elle correspond à la moyenne des scores de qualité.
   - La ligne orange quand elle est plein c'est la médian et quand elle est en pointillés c'est les quartiles 25% et 75%.
   
 ## Commentaires
 
-De 0 a environ 150 pb, la moyenne des scores de qualité est très bonne, autour de Q35-37, donc moins d'une erreur sur 1 000 bases. Puis, à partir d'environ 150 pb, la qualité commence à baisser, et les lignes orange (quartiles) plongent par endroits. Une partie des reads devient mauvaise. Entre 200 et 240 pb, la moyenne tourne autour de Q30, ce qui reste correct. Après environ 240 pb, la chute est nette : la moyenne descend vers Q24.
+De 0 a environ 150 pb, la moyenne des scores de qualité est très bonne, autour de Q35-37, donc moins d'une erreur sur 1 000 bases. Puis, à partir d'environ 150 pb, la qualité commence à baisser, et les lignes orange (quartiles) plongent par endroits. Une partie des lectures devient mauvaise. Entre 200 et 240 pb, la moyenne tourne autour de Q30, ce qui reste correct. Après environ 240 pb, la chute est nette, la moyenne descend vers Q24.
 
-Le nombre de reads est de 60 203 pour ERR2174430 et de 38 473 pour ERR2174431. C'est bien au-dessus du seuil de 1000 lectures que l'article utilise pour garder un échantillon.
+Le nombre de lectures est de 60 203 pour ERR2174430 et de 38 473 pour ERR2174431. C'est bien au-dessus du seuil de 1000 lectures que l'article utilise pour garder un échantillon.
 
 ## Interpretation 
 
@@ -122,8 +122,12 @@ On a donc de marge. Par exemple, si on choisi 220 (forward) + 160 (reverse) = 38
 plotQualityProfile(fnFs[1:20], aggregate = TRUE)
 ```
 
-Deux échantillons peuvent ne pas être représentatifs
-vérifié sur plus d'échantillons
+Ce graphique permet de vérifier la qualité sur un plus grand nombre d'échantillons, dans un seul graphique car 2 échantillons peuvent ne pas être représentatifs des 202 échantillons.
+
+Avec *plotQualityProfile(fnFs[1:2])*, on n'a regardé que 2 échantillons sur 202. C'est peu et ces deux-là pourraient être particulièrement bons ou mauvais, et on risque de choisir des paramètres de filtrage qui ne conviennent pas au reste des données.
+
+Pour regarder plus d'échantillons, on aurai pu écrire *fnFs[1:20]* sans rien d'autre. On aurai obtenu 20 petits graphiques séparés, difficiles à lire et à comparer. L'option *aggregate = TRUE* résout ce problème. Elle regroupe les lectures des 20 premier fichiers dans un seul graphique. On voit ainsi la qualité moyenne sur 20 échantillons d'un coup, ce qui est plus représentatif et plus lisible.
+
 
 ## Lectures reverse
 
@@ -152,6 +156,7 @@ filtRs <- file.path(path, "filtered", paste0(sample.names, "_R_filt.fastq.gz"))
 names(filtFs) <- sample.names
 names(filtRs) <- sample.names
 ```
+
 
 ```{r, cache=TRUE}
 out <- filterAndTrim(fnFs, filtFs, fnRs, filtRs, truncLen=c(240,156),
