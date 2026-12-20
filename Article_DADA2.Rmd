@@ -11,11 +11,11 @@ output: github_document
 
 ## Résumé de l'article
 
-L'article est une étude comparative du microbiote de la cavité nasale antérieure et du nasopharynx chez 100 adultes sains via le séquençage amplicon de la région V4 de l'ARNr 16S analysé avec DADA2. Il a été publié en novembre 2017 dans la revue frontiers in microbiology par De Boeck et al. Dans cette article, plusieurs variables sont testées comme l'âge, le sexe, le groupe sanguin, la saison, les allergies et le tabac.
+L'article est une étude comparative du microbiote de la cavité nasale antérieure et du nasopharynx chez 100 adultes sains via le séquençage d'amplicon de la région V4 de l'ARNr 16S analysé avec DADA2. Il a été publié en novembre 2017 dans la revue frontiers in microbiology par De Boeck et al. Dans cette article, plusieurs variables sont testées comme l'âge, le sexe, le groupe sanguin, la saison de prélèvement, les allergies et le tabac.
 
 Les voies respiratoires supérieures abritent un microbiote qui peut protéger contre les pathogènes ou, au contraire, favoriser certaines infections. Le nez et le nasopharynx sont deux sites voisins, mais leur microbiote avait rarement été comparé chez les mêmes personnes. L'objectif des cherchers, était donc de comparer ces deux niches chez des adultes en bonne santé.
 
-Pour cela, ils ont prélevé des écouvillons du nez et du nasopharynx chez des adultes sains de 18 à 65 ans. Après contrôle qualité, 84 échantillons du nez et 92 du nasopharynx ont été conservés. La région V4 du gène de l'ARNr 16S a été amplifiée avec les amorces 515F/806R, puis séquencée sur Illumina MiSeq en 2 × 250 pb. Les séquences ont été analysées avec DADA2 (version 1.4.0) pour obtenir des variants de séquences (ASVs), et la taxonomie a été assignée avec la base de données SILVA (version 123).
+Pour cela, ils ont prélevé des écouvillons du nez et du nasopharynx chez des adultes sains de 18 à 65 ans. Après contrôle qualité, 84 échantillons du nez et 92 du nasopharynx ont été conservés. La région V4 du gène de l'ARNr 16S a été amplifiée avec les amorces 515F/806R, puis séquencée avec Illumina MiSeq en 2 × 250 pb. Les séquences ont été analysées avec DADA2 (version 1.4.0) pour obtenir des variants de séquences (ASVs), et la taxonomie a été assignée avec la base de données SILVA (version 123).
 
 ## Principe de DADA2
 
@@ -25,7 +25,7 @@ Le principe de DADA2 (Divisive Amplicon Denoising Algorithm) repose sur une appr
 
 # Préparation
 
-Dans un premier temps, on a téléchargé et importé dans Rstudio les séquences nucléiques brutes issues du séquençage qui sont les fichiers fastq trouver sur l'ENA. La liste contient 404 fichiers, soit 202 échantillons (ERR2174430 à ERR2174631), chacun avec son fichier _1 (reads forward) et son fichier _2 (reads reverse).
+Dans un premier temps, on a téléchargé et importé dans Rstudio les séquences nucléiques brutes issues du séquençage qui sont les fichiers fastq trouver sur l'ENA. La liste contient 404 fichiers, soit 202 échantillons (ERR2174430 à ERR2174631), chacun avec son fichier "_1" (reads forward) et son fichier "_2" (reads reverse).
 
 ## Apport et chargement des métadonnées
 
@@ -35,7 +35,7 @@ metadata <- read.csv("/home/rstudio/Article-/SraRunTable.csv", header = TRUE, se
 
 ### Commentaire
 
-Le *SraRunTable.csv* décrit chaque échantillon, c'est lui qui nous dit quels échantillons viennent du nez et lesquels du nasopharynx.
+Le *SraRunTable.csv* décrit chaque échantillon, c'est lui qui dit quels échantillons viennent du nez et lesquels du nasopharynx.
 
 Le *read.csv()* permet de lire le tableau. *header = TRUE* indique que la première ligne contient les noms des colonnes, et sep = "," que les colonnes sont séparées par des virgules.
 
@@ -107,7 +107,7 @@ Détails sur les graphiques :
 
 De 0 a environ 150 pb, la moyenne des scores de qualité est très bonne, autour de Q35-37, donc moins d'une erreur sur 1 000 bases. Puis, à partir d'environ 150 pb, la qualité commence à baisser, et les lignes orange (quartiles) plongent par endroits. Une partie des lectures devient mauvaise. Entre 200 et 240 pb, la moyenne tourne autour de Q30, ce qui reste correct. Après environ 240 pb, la chute est nette, la moyenne descend vers Q24.
 
-Le nombre de lectures est de 60 203 pour ERR2174430 et de 38 473 pour ERR2174431. C'est bien au-dessus du seuil de 1000 lectures que l'article utilise pour garder un échantillon.
+Le nombre de lectures est de 60203 pour ERR2174430 et de 38473 pour ERR2174431. C'est bien au-dessus du seuil de 1000 lectures que l'article utilise pour garder un échantillon.
 
 ## Interprétation 
 
@@ -115,7 +115,7 @@ Les lectures forward ont une bonne qualité (Q > 35) jusqu'à environ 150 pb, pu
 
 La région V4 fait environ 253 pb sans les amorces. Pour que les lectures forward et reverse se chevauchent au moment de la fusion, il faut que troncature forward + troncature reverse supérieur ou égale 253 + environ 20 pb.
 
-On a donc de marge. Par exemple, si on choisi 220 (forward) + 160 (reverse) = 380 pb, soit environ 127 pb de chevauchement. On peut se permettre de couper les lectures forward vers **220-240** pour éliminer la fin de mauvaise qualité.
+On a donc de la marge. Par exemple, si on choisi 220 (forward) + 160 (reverse) = 380 pb, soit environ 127 pb de chevauchement. On peut se permettre de couper les lectures forward vers **220 jusqu'à 240** pour éliminer la fin de mauvaise qualité.
 
 
 ```{r}
@@ -192,7 +192,21 @@ On a choisi *truncLen = c(240, 160)* car les letures forward sont correct jusqu'
 
 head(out) affiche, pour les premiers échantillons, le nombre de reads avant (reads.in) et après (reads.out) le filtrage.
 
-Cette étape est longue car elle traite plus de 10 millions lectures répartis dans 404 fichiers. Chaque lecture est tronqué, filtré selon sa qualité. C'est pour cela que l'on a utilisé le ligne de code *saveRDS(out, "out_filterAndTrim.rds")* pour éviter de tout relancer. Ensuite, pour ne pas refaire le filtrage à chaque fois que l'on génère le md (Knit), on ajoute *cache = TRUE* en haut du bloc. Cela permet de garder le résultat du bloc en mémoire et ne le recalcule que si l'on modifie le code.
+Cette étape est longue car elle traite plus de 10 millions de lectures répartis dans 404 fichiers. Chaque lecture est tronqué, filtré selon sa qualité. C'est pour cela que l'on a utilisé le ligne de code *saveRDS(out, "out_filterAndTrim.rds")* pour éviter de tout relancer. Ensuite, pour ne pas refaire le filtrage à chaque fois que l'on génère le md (Knit), on ajoute *cache = TRUE* en haut du bloc. Cela permet de garder le résultat du bloc en mémoire et ne le recalcule que si l'on modifie le code.
+
+Ce tableau contient : *"reads.in"* qui est le nombre de paires de lectures avant filtrage, dans le fichier brut. *"reads.out"* est le nombre de paires qui ont passé le filtrage. Une paire est gardée seulement si le forward et le reverse respectent tous les critères c'est-à-dire qu'il ne faut pas de N et pas avoir plus de 2 erreurs attendues.
+
+## Interprétation
+
+On peut voir dans le tableau que l'on garde pour le premier échantillon (ERR2174430) environ 71%, pour le deuxième échantillon (ERR2174431) environ 66%, pour le troisième et quatième (ERR2174432 et ERR2174433) ont garde environ 68%. Donc après filtrage, on garde environ 65 à 70 % des lectures. 
+
+C'est moins que dans le tutoriel, où environ 90% des lectures passent le filtrage. C'est logique car on a pu voir que sur les graphiques que les lectures, surtout les reverse, sont de moins bonne qualité que ceux du tutoriel.
+
+Mais il reste largement assez de lectures, entre 13 000 et 45 000 par échantillon. L'article ne garde que les échantillons avec plus de 1 000 lectures au total, on en est très loin. Ce nombre est suffisant pour la suite de l'analyse. 
+
+Ce qui compte, c'est la qualité des lectures conservés. DADA2 préfère moins de lectures, mais fiables, car les erreurs de séquençage pourraient créer de fausses ASVs. Mais si je veux garder plus de lectures, je pourrais assouplir *"maxEE"* surtout pour les reverse (par exemple *"maxEE = c(2, 5)"*). Les auteurs de l'article utilisaient d'ailleurs 3 qui est un peu plus permissif.
+
+D'ailleur, les auteurs de l'article gardent 64 % des lectures après le filtrage qualité et moi environ 65 à 70 % sur les premiers échantillons. C'est très proche, et même un peu mieux, alors qu'ils utilisaient un filtre plus permissif (maxEE = 3). Mon filtrage est donc cohérent avec celui de l'article.
 
 ---
 
@@ -202,16 +216,38 @@ Cette étape est longue car elle traite plus de 10 millions lectures répartis d
 errF <- learnErrors(filtFs, multithread=TRUE)
 ```
 
+Chaque séquenceur fait des erreurs. Par exemple, il peut lire un A à la place d'un G. Donc DADA2 doit savoir à quelle fréquence chaque type d'erreur se produit, selon le score de qualité. C'est ce qui lui permettra ensuite de distinguer une ASV d'une simple erreur de séquençage. Comme chaque run de séquençage a ses propres erreurs, DADA2 apprend ce modèle directement sur les données que sont fournies, au lieu d'utiliser des valeurs toutes faites, c'est pour cela que l'on utilise *"learnErrors()"*.
+
+## Interprétation
+
+DADA2 apprend un modèle d'erreurs propre à nos données de séquençage, à partir d'environ 10^8 bases. 
+
+La totalité final de bases est 100 929 360 bases. Il y a 420 539 lecture. 100 929 360 ÷ 420 539 = 240 bases par lecture c'est exactement le *"truncLen"* de 240 pour les forward. Ça confirme que la troncature a bien fonctionné. DADA2 lit les fichiers filtrés dans l'ordre et s'arrête quand il a atteint environ 100 millions de bases. Ici, 14 échantillons ont suffi.
+
+Donc pour les lectures forward, 420 539 lectures de 240 pb, venant de 14 échantillons, ont été utilisés.
+
+Ce modèle permettra ensuite de distinguer les vraies variantes biologiques des erreurs de séquençage.
 
 
 ```{r}
 errR <- learnErrors(filtRs, multithread=TRUE)
 ```
 
+Comme les lectures reverse sont plus courts que les forward, DADA2 a besoin de plus de lectures (829 355 contre 420 539) et donc de plus d'échantillons (32 contre 14) pour atteindre ses 100 millions de bases.
+
+100 351 955 / 829 355 = 121 bases par lecture. On retrouve le même nombre de paires de bases que les paramètres *"truncLen = c(240, 156)"* et *"trimLeft = c(0, 35)"* car 156 - 35 = 121 bases.
+
+## Interprétation
+
+Pour les lectures reverse, plus courts, DADA2 a utilisé 829 355 reads venant de 32 échantillons pour atteindre environ 10⁸ bases. Comme pour les forward, ce modèle d'erreurs est appris sur des échantillons du même run de séquençage, donc représentatifs de l'ensemble des données.
 
 ```{r}
 plotErrors(errF, nominalQ=TRUE)
 ```
+
+*"plotErrors()"* permet d'afficher le modèle d'erreurs que DADA2 vient d'apprendre, pour vérifier qu'il est cohérent avec les données. *"errF"* est le modèle appris sur les reads forward et *"nominalQ = TRUE"* permet d'ajouter la ligne rouge des erreurs théoriques, pour comparer.
+
+
 
 ---
 
