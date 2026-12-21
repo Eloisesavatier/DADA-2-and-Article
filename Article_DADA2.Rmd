@@ -247,7 +247,27 @@ plotErrors(errF, nominalQ=TRUE)
 
 *"plotErrors()"* permet d'afficher le modèle d'erreurs que DADA2 vient d'apprendre, pour vérifier qu'il est cohérent avec les données. *"errF"* est le modèle appris sur les reads forward et *"nominalQ = TRUE"* permet d'ajouter la ligne rouge des erreurs théoriques, pour comparer.
 
+Il y a 16 petits graphiques, un par type de substitution. Par exemple A2C signifie sur un A a été lu comme un C, A2G c'est un A qui a été lu comme un G, etc. Les graphiques A2A, C2C, G2G, et T2T correspondent aux bases lues correctement.
 
+Dans chaque petit graphique :
+
+  - L'axe horizontal donne le score de qualité (Q).
+  - L'axe vertical donne la fréquence de l'erreur, sur une échelle logarithmique.
+  - Les points gris sont les erreurs réellement observées dans tes données.
+  - La ligne noire est le modèle d'erreurs estimé par DADA2.
+  - La ligne rouge est le taux d'erreur théorique attendu pour chaque score de qualité.
+
+Si le modèle est bon, on attend que la ligne noire suit bien les points gris. Le modèle colle alors aux vraies erreurs. Aussi que la fréquence des erreurs diminue quand la qualité augmente donc que la ligne noire descend de gauche à droite pour les erreurs.
+
+## Interprétation
+
+Le modèle d'erreurs estimé, donc la ligne noire, suit bien les erreurs observées, les points gris, et la fréquence des erreurs diminue quand le score de qualité augmente. Dans tous les graphiques, la ligne noire descend de gauche à droite et on passe d'environ 1 erreur sur 10 à 100 vers Q15, à environ 1 sur 10 000 vers Q35-40.
+
+Pour certaines substitutions (C2T, G2T, T2C), les erreurs observées sont plus fréquentes que ce que prévoient les scores de qualité théoriques qui est la ligne rouge. Cela justifie d'apprendre le modèle d'erreurs directement sur les données fournies. Le modèle est satisfaisant pour la suite.
+
+```{r}
+plotErrors(errR, nominalQ=TRUE)
+```
 
 ---
 
