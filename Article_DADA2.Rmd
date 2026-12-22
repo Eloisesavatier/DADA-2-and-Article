@@ -5,7 +5,7 @@ output: github_document
 
 ---
 
-# DADA 2 sur l'article "Comparing the Healthy Nose and Nasopharynx Microbiota Reveals Continuity As Well As Niche-Specificity" 
+# "Comparing the Healthy Nose and Nasopharynx Microbiota Reveals Continuity As Well As Niche-Specificity" 
 
 ---
 
@@ -85,7 +85,7 @@ La dernière ligne de code, c'est une sécurité pour vérifier, pour savoir si 
 
 ## Lectures forward
 
-```{r}
+```{r, cache=TRUE}
 plotQualityProfile(fnFs[1:2])
 ```
 
@@ -118,7 +118,7 @@ La région V4 fait environ 253 pb sans les amorces. Pour que les lectures forwar
 On a donc de la marge. Par exemple, si on choisi 220 (forward) + 160 (reverse) = 380 pb, soit environ 127 pb de chevauchement. On peut se permettre de couper les lectures forward vers **220 jusqu'à 240** pour éliminer la fin de mauvaise qualité.
 
 
-```{r}
+```{r, cache=TRUE}
 plotQualityProfile(fnFs[1:20], aggregate = TRUE)
 ```
 
@@ -135,11 +135,11 @@ Le graphique mélange des échantillons du nez et du nasopharynx. Ce n'est pas u
 
 ## Lectures reverse
 
-```{r}
+```{r, cache=TRUE}
 plotQualityProfile(fnRs[1:2])
 ```
 
-```{r}
+```{r, cache=TRUE}
 plotQualityProfile(fnRs[1:20], aggregate = TRUE)
 ```
 
@@ -212,7 +212,7 @@ D'ailleur, les auteurs de l'article gardent 64 % des lectures après le filtrage
 
 # Les taux d'erreur
 
-```{r}
+```{r, cache=TRUE}
 errF <- learnErrors(filtFs, multithread=TRUE)
 ```
 
@@ -229,7 +229,7 @@ Donc pour les lectures forward, 420 539 lectures de 240 pb, venant de 14 échant
 Ce modèle permettra ensuite de distinguer les vraies variantes biologiques des erreurs de séquençage.
 
 
-```{r}
+```{r, cache=TRUE}
 errR <- learnErrors(filtRs, multithread=TRUE)
 ```
 
@@ -241,7 +241,7 @@ Comme les lectures reverse sont plus courts que les forward, DADA2 a besoin de p
 
 Pour les lectures reverse, plus courts, DADA2 a utilisé 829 355 reads venant de 32 échantillons pour atteindre environ 10⁸ bases. Comme pour les forward, ce modèle d'erreurs est appris sur des échantillons du même run de séquençage, donc représentatifs de l'ensemble des données.
 
-```{r}
+```{r, cache=TRUE}
 plotErrors(errF, nominalQ=TRUE)
 ```
 
@@ -265,7 +265,7 @@ Le modèle d'erreurs estimé, donc la ligne noire, suit bien les erreurs observ�
 
 Pour certaines substitutions (C2T, G2T, T2C), les erreurs observées sont plus fréquentes que ce que prévoient les scores de qualité théoriques qui est la ligne rouge. Cela justifie d'apprendre le modèle d'erreurs directement sur les données fournies. Le modèle est satisfaisant pour la suite.
 
-```{r}
+```{r, cache=TRUE}
 plotErrors(errR, nominalQ=TRUE)
 ```
 
@@ -273,7 +273,7 @@ plotErrors(errR, nominalQ=TRUE)
 
 # Inférence d'échantillon
 
-```{r}
+```{r, cache=TRUE}
 dadaFs <- dada(filtFs, err=errF, multithread=TRUE)
 ```
 
@@ -285,12 +285,24 @@ La première ligne des résultats signifie que les 42619 lectures sont le nombre
 
 ## Interprétation
 
+Les séquences uniques représentent environ 10 à 25 % des lectures. Par exemple 5 509 sur 42 619, soit environ 13 %. Dans le tutoriel, c'est environ 28 % (1 979 séquences uniques sur 7 113 lectures). Le chiffre est plus bas pour ces données car les échantillons contiennent beaucoup plus de lectures donc les mêmes séquences reviennent souvent.
+
+Il y a des différences entre échantillons. L'échantillon 17, par exemple, a 8 445 séquences uniques pour 37 439 lectures (environ 23 %), beaucoup plus que les autres. Ça peut venir d'un microbiote un peu plus diversifié, ou de lectures de moins bonne qualité.
+
+On s'attend à assez peu d'ASVs par échantillon. Les auteurs décrivent un microbiote peu diversifié, avec environ 31 genres dans le nez et 25 dans le nasopharynx.
+
+Certaines lignes ont très peu de lectures. Ce sont les contrôles négatifs.
+
+Donc, pour conclure, la fonction dada() utilise le modèle d'erreurs pour distinguer les ASVs des séquences créées par des erreurs de séquençage. Pour chaque échantillon, les lectures identiques sont d'abord regroupés en séquences uniques. La plupart de ces séquences sont des variantes dues à des erreurs, que DADA2 rattache à leur séquence d'origine. Cette méthode permet de distinguer des séquences qui ne diffèrent que d'une seule base, ce qu'utilisent De Boeck et al. (2017) pour comparer les ASVs d'un même genre entre le nez et le nasopharynx.
 
 
-
-```{r}
+```{r, cache=TRUE}
 dadaRs <- dada(filtRs, err=errR, multithread=TRUE)
 ```
+
+C'est la même étape que pour les forward, mais appliquée aux lectures reverse, avec leur propre modèle d'erreurs (errR). On utilise un modèle séparé car les reverse ont un profil d'erreurs différent. On a vu sur les graphiques de qualité qu'ils sont de moins bonne qualité.
+
+
 
 ```{r}
 dadaFs[[1]]
@@ -302,7 +314,7 @@ dadaRs[[1]]
 
 # Fusionner les lectures appariées
 
-```{r}
+```{r, cache=TRUE}
 mergers <- mergePairs(dadaFs, filtFs, dadaRs, filtRs, verbose=TRUE)
 head(mergers[[1]])
 ```
@@ -367,160 +379,6 @@ round(colSums(track) / sum(track[, "input"]) * 100, 1)  # en % des reads bruts
 ```
 
 ---
-
-# Attribuer une taxonomie
-
-```{r, cache=TRUE}
-taxa1 <- assignTaxonomy(seqtab.nochim1, "/home/rstudio/Article-/silva_nr99_v138.2_toGenus_trainset.fa.gz", multithread=TRUE)
-```
-
-```{r}
-saveRDS(taxa1, "taxa1_genus.rds")
-```
-
-```{r cache=TRUE}
-# Extraire les séquences et diviser en lots
-seqs <- rownames(taxa1)
-chunk_size <- 500
-chunks <- split(seqs, ceiling(seq_along(seqs) / chunk_size))
-
-# Assigner l'espèce par lot
-taxa_list <- lapply(chunks, function(sub_seqs) {
-  sub_taxa <- taxa1[sub_seqs, ]
-  addSpecies(
-    sub_taxa,
-    "/home/rstudio/Article-/silva_v138.2_assignSpecies.fa.gz",
-    tryRC = TRUE
-  )
-})
-
-gc()
-
-# Rassembler les résultats
-taxa1_final <- do.call(rbind, taxa_list)
-```
-
-```{r}
-taxa1.print <- taxa1_final   # copie pour l'affichage
-rownames(taxa1.print) <- NULL   # retire les séquences (trop longues à afficher)
-head(taxa1.print)
-```
-
-
----
-
-# Évaluer la précision
-
-```{r}
-unqs.mock <- seqtab.nochim1["Mock"]
-unqs.mock <- sort(unqs.mock[unqs.mock>0], decreasing=TRUE)
-cat("DADA2 inferred", length(unqs.mock), "sample sequences present in the Mock community.\n")
-```
-
-
-```{r}
-mock.ref <- getSequences(file.path(path, "HMP_MOCK.v35.fasta"))
-match.ref <- sum(vapply(names(unqs.mock), function(x) any(grepl(x, mock.ref)), FUN.VALUE = logical(1)))
-cat("Of those,", sum(match.ref), "were exact matches to the expected reference sequences.\n")
-```
-
-# Phyloseq
-
-## Principe phyloseq
-
-
-
-### Instalation igraph, phyloseq, Biostring et ggplot2
-```{r}
-install.packages("igraph", type = "source")
-BiocManager::install("phyloseq", update = FALSE)
-
-library(phyloseq); packageVersion("phyloseq")
-```
-
-
-```{r}
-library(Biostrings); packageVersion("Biostrings")
-```
-
-
-```{r}
-library(ggplot2); packageVersion("ggplot2")
-```
-
-```{r}
-theme_set(theme_bw())
-```
-
-
----
-
-```{r}
-samples.out <- rownames(seqtab.nochim1)
-metadata <- read.csv("/home/rstudio/Article-/SraRunTable.csv")
-rownames(metadata) <- metadata$Run
-
-samdf <- data.frame(Sample_name = metadata[samples.out, "Sample_name"])
-rownames(samdf) <- samples.out
-
-samdf$Type <- NA
-samdf$Type[grepl("-N-", samdf$Sample_name)]  <- "nez"
-samdf$Type[grepl("-NF-", samdf$Sample_name)] <- "nasopharynx"
-samdf$Type[grepl("^NC-", samdf$Sample_name)] <- "controle_negatif"
-samdf$Type[grepl("^PCR-", samdf$Sample_name)] <- "controle_PCR"
-samdf$Participant <- ifelse(grepl("^CON-", samdf$Sample_name),
-                            sub("^CON-(\\d+)-.*", "\\1", samdf$Sample_name), NA)
-table(samdf$Type)
-```
-
-
-
-```{r}
-ps <- phyloseq(otu_table(seqtab.nochim1, taxa_are_rows=FALSE),
-               sample_data(samdf),
-               tax_table(taxa1_final))
-ps <- prune_samples(sample_names(ps) != "Mock", ps) 
-```
-
----
-
-```{r}
-dna <- Biostrings::DNAStringSet(taxa_names(ps))
-names(dna) <- taxa_names(ps)
-ps <- merge_phyloseq(ps, dna)
-taxa_names(ps) <- paste0("ASV", seq(ntaxa(ps)))
-ps
-```
-
-# Nettoyage 
-
-```{r}
-# 1. Garder seulement les bactéries (retirer Archaea, chloroplastes, mitochondries)
-ps.bact <- subset_taxa(ps, Kingdom == "Bacteria" &
-                         (is.na(Order)  | Order  != "Chloroplast") &
-                         (is.na(Family) | Family != "Mitochondria"))
-
-# 2. Garder seulement les échantillons du nez et du nasopharynx (retirer les contrôles)
-ps.ech <- subset_samples(ps.bact, Type %in% c("nez", "nasopharynx"))
-
-# 3. Garder seulement les échantillons avec plus de 1000 reads
-ps.ech <- prune_samples(sample_sums(ps.ech) > 1000, ps.ech)
-
-# 4. Retirer les ASVs qui ne sont plus présentes dans aucun échantillon
-ps.ech <- prune_taxa(taxa_sums(ps.ech) > 0, ps.ech)
-
-ps.ech
-table(sample_data(ps.ech)$Type)
-```
-
-## Visualiser l'alpha-diversité :
-
-
-```{r}
-plot_richness(ps.ech, x = "Type", measures = c("Observed", "Shannon", "Simpson"),
-              color = "Type")
-```
-
 
 
 
