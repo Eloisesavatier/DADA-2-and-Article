@@ -1954,3 +1954,255 @@ taxa_list <- lapply(chunks, function(sub_seqs) {
 # Rassembler les résultats
 taxa1_final <- do.call(rbind, taxa_list)
 ```
+
+``` r
+taxa1.print <- taxa1_final   # copie pour l'affichage
+rownames(taxa1.print) <- NULL   # retire les séquences (trop longues à afficher)
+head(taxa1.print)
+```
+
+    ##      Kingdom    Phylum           Class                 Order             
+    ## [1,] "Bacteria" "Actinomycetota" "Actinobacteria"      "Mycobacteriales" 
+    ## [2,] "Bacteria" "Bacillota"      "Bacilli"             "Lactobacillales" 
+    ## [3,] "Bacteria" "Pseudomonadota" "Gammaproteobacteria" "Pseudomonadales" 
+    ## [4,] "Bacteria" "Bacillota"      "Bacilli"             "Staphylococcales"
+    ## [5,] "Bacteria" "Actinomycetota" "Actinobacteria"      "Mycobacteriales" 
+    ## [6,] "Bacteria" "Actinomycetota" "Actinobacteria"      "Mycobacteriales" 
+    ##      Family               Genus             Species         
+    ## [1,] "Corynebacteriaceae" "Corynebacterium" NA              
+    ## [2,] "Carnobacteriaceae"  "Dolosigranulum"  "pigrum"        
+    ## [3,] "Moraxellaceae"      "Moraxella"       NA              
+    ## [4,] "Staphylococcaceae"  "Staphylococcus"  NA              
+    ## [5,] "Corynebacteriaceae" "Corynebacterium" NA              
+    ## [6,] "Corynebacteriaceae" "Lawsonella"      "clevelandensis"
+
+------------------------------------------------------------------------
+
+# Évaluer la précision
+
+``` r
+unqs.mock <- seqtab.nochim1["Mock"]
+unqs.mock <- sort(unqs.mock[unqs.mock>0], decreasing=TRUE)
+cat("DADA2 inferred", length(unqs.mock), "sample sequences present in the Mock community.\n")
+```
+
+    ## DADA2 inferred 0 sample sequences present in the Mock community.
+
+``` r
+mock.ref <- getSequences(file.path(path, "HMP_MOCK.v35.fasta"))
+match.ref <- sum(vapply(names(unqs.mock), function(x) any(grepl(x, mock.ref)), FUN.VALUE = logical(1)))
+cat("Of those,", sum(match.ref), "were exact matches to the expected reference sequences.\n")
+```
+
+    ## Of those, 0 were exact matches to the expected reference sequences.
+
+# Phyloseq
+
+## Principe phyloseq
+
+### Instalation igraph, phyloseq, Biostring et ggplot2
+
+``` r
+install.packages("igraph", type = "source")
+```
+
+    ## Installing package into '/usr/local/lib/R/site-library'
+    ## (as 'lib' is unspecified)
+
+``` r
+BiocManager::install("phyloseq", update = FALSE)
+```
+
+    ## 'getOption("repos")' replaces Bioconductor standard repositories, see
+    ## 'help("repositories", package = "BiocManager")' for details.
+    ## Replacement repositories:
+    ##     CRAN: https://p3m.dev/cran/__linux__/noble/latest
+
+    ## Bioconductor version 3.23 (BiocManager 1.30.27), R 4.6.1 (2026-06-24)
+
+    ## Warning: package(s) not installed when version(s) same as or greater than current; use
+    ##   `force = TRUE` to re-install: 'phyloseq'
+
+``` r
+library(phyloseq); packageVersion("phyloseq")
+```
+
+    ## [1] '1.56.0'
+
+``` r
+library(Biostrings); packageVersion("Biostrings")
+```
+
+    ## Loading required package: BiocGenerics
+
+    ## Loading required package: generics
+
+    ## 
+    ## Attaching package: 'generics'
+
+    ## The following objects are masked from 'package:base':
+    ## 
+    ##     as.difftime, as.factor, as.ordered, intersect, is.element, setdiff,
+    ##     setequal, union
+
+    ## 
+    ## Attaching package: 'BiocGenerics'
+
+    ## The following objects are masked from 'package:stats':
+    ## 
+    ##     IQR, mad, sd, var, xtabs
+
+    ## The following objects are masked from 'package:base':
+    ## 
+    ##     anyDuplicated, aperm, append, as.data.frame, basename, cbind,
+    ##     colnames, dirname, do.call, duplicated, eval, evalq, Filter, Find,
+    ##     get, grep, grepl, is.unsorted, lapply, Map, mapply, match, mget,
+    ##     order, paste, pmax, pmax.int, pmin, pmin.int, Position, rank,
+    ##     rbind, Reduce, rownames, sapply, saveRDS, table, tapply, unique,
+    ##     unsplit, which.max, which.min
+
+    ## Loading required package: S4Vectors
+
+    ## Loading required package: stats4
+
+    ## 
+    ## Attaching package: 'S4Vectors'
+
+    ## The following object is masked from 'package:utils':
+    ## 
+    ##     findMatches
+
+    ## The following objects are masked from 'package:base':
+    ## 
+    ##     expand.grid, I, unname
+
+    ## Loading required package: IRanges
+
+    ## 
+    ## Attaching package: 'IRanges'
+
+    ## The following object is masked from 'package:phyloseq':
+    ## 
+    ##     distance
+
+    ## Loading required package: XVector
+
+    ## Loading required package: Seqinfo
+
+    ## 
+    ## Attaching package: 'Biostrings'
+
+    ## The following object is masked from 'package:base':
+    ## 
+    ##     strsplit
+
+    ## [1] '2.80.2'
+
+``` r
+library(ggplot2); packageVersion("ggplot2")
+```
+
+    ## [1] '4.0.3'
+
+``` r
+theme_set(theme_bw())
+```
+
+------------------------------------------------------------------------
+
+``` r
+samples.out <- rownames(seqtab.nochim1)
+metadata <- read.csv("/home/rstudio/Article-/SraRunTable.csv")
+rownames(metadata) <- metadata$Run
+
+samdf <- data.frame(Sample_name = metadata[samples.out, "Sample_name"])
+rownames(samdf) <- samples.out
+
+samdf$Type <- NA
+samdf$Type[grepl("-N-", samdf$Sample_name)]  <- "nez"
+samdf$Type[grepl("-NF-", samdf$Sample_name)] <- "nasopharynx"
+samdf$Type[grepl("^NC-", samdf$Sample_name)] <- "controle_negatif"
+samdf$Type[grepl("^PCR-", samdf$Sample_name)] <- "controle_PCR"
+samdf$Participant <- ifelse(grepl("^CON-", samdf$Sample_name),
+                            sub("^CON-(\\d+)-.*", "\\1", samdf$Sample_name), NA)
+table(samdf$Type)
+```
+
+    ## 
+    ## controle_negatif     controle_PCR      nasopharynx              nez 
+    ##               12                8               96               86
+
+``` r
+ps <- phyloseq(otu_table(seqtab.nochim1, taxa_are_rows=FALSE),
+               sample_data(samdf),
+               tax_table(taxa1_final))
+ps <- prune_samples(sample_names(ps) != "Mock", ps) 
+```
+
+------------------------------------------------------------------------
+
+``` r
+dna <- Biostrings::DNAStringSet(taxa_names(ps))
+names(dna) <- taxa_names(ps)
+ps <- merge_phyloseq(ps, dna)
+taxa_names(ps) <- paste0("ASV", seq(ntaxa(ps)))
+ps
+```
+
+    ## phyloseq-class experiment-level object
+    ## otu_table()   OTU Table:         [ 4584 taxa and 202 samples ]
+    ## sample_data() Sample Data:       [ 202 samples by 3 sample variables ]
+    ## tax_table()   Taxonomy Table:    [ 4584 taxa by 7 taxonomic ranks ]
+    ## refseq()      DNAStringSet:      [ 4584 reference sequences ]
+
+# Nettoyage
+
+``` r
+# 1. Garder seulement les bactéries (retirer Archaea, chloroplastes, mitochondries)
+ps.bact <- subset_taxa(ps, Kingdom == "Bacteria" &
+                         (is.na(Order)  | Order  != "Chloroplast") &
+                         (is.na(Family) | Family != "Mitochondria"))
+
+# 2. Garder seulement les échantillons du nez et du nasopharynx (retirer les contrôles)
+ps.ech <- subset_samples(ps.bact, Type %in% c("nez", "nasopharynx"))
+
+# 3. Garder seulement les échantillons avec plus de 1000 reads
+ps.ech <- prune_samples(sample_sums(ps.ech) > 1000, ps.ech)
+
+# 4. Retirer les ASVs qui ne sont plus présentes dans aucun échantillon
+ps.ech <- prune_taxa(taxa_sums(ps.ech) > 0, ps.ech)
+
+ps.ech
+```
+
+    ## phyloseq-class experiment-level object
+    ## otu_table()   OTU Table:         [ 4195 taxa and 178 samples ]
+    ## sample_data() Sample Data:       [ 178 samples by 3 sample variables ]
+    ## tax_table()   Taxonomy Table:    [ 4195 taxa by 7 taxonomic ranks ]
+    ## refseq()      DNAStringSet:      [ 4195 reference sequences ]
+
+``` r
+table(sample_data(ps.ech)$Type)
+```
+
+    ## 
+    ## nasopharynx         nez 
+    ##          93          85
+
+## Visualiser l’alpha-diversité :
+
+``` r
+plot_richness(ps.ech, x = "Type", measures = c("Observed", "Shannon", "Simpson"),
+              color = "Type")
+```
+
+    ## Warning: `aes_string()` was deprecated in ggplot2 3.0.0.
+    ## ℹ Please use tidy evaluation idioms with `aes()`.
+    ## ℹ See also `vignette("ggplot2-in-packages")` for more information.
+    ## ℹ The deprecated feature was likely used in the phyloseq package.
+    ##   Please report the issue at <https://github.com/joey711/phyloseq/issues>.
+    ## This warning is displayed once per session.
+    ## Call `lifecycle::last_lifecycle_warnings()` to see where this warning was
+    ## generated.
+
+![](Article_DADA2_files/figure-gfm/unnamed-chunk-42-1.png)<!-- -->
