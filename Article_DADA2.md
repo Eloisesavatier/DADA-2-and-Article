@@ -1934,3 +1934,23 @@ round(colSums(track) / sum(track[, "input"]) * 100, 1)  # en % des reads bruts
 ``` r
 taxa1 <- assignTaxonomy(seqtab.nochim1, "/home/rstudio/Article-/silva_nr99_v138.2_toGenus_trainset.fa.gz", multithread=FALSE)
 ```
+
+``` r
+# Extraire les séquences et diviser en lots
+seqs <- rownames(taxa1)
+chunk_size <- 300
+chunks <- split(seqs, ceiling(seq_along(seqs) / chunk_size))
+
+# Assigner l'espèce par lot
+taxa_list <- lapply(chunks, function(sub_seqs) {
+  sub_taxa <- taxa1[sub_seqs, ]
+  addSpecies(
+    sub_taxa,
+    "/home/rstudio/Article-/silva_v138.2_assignSpecies.fa.gz",
+    tryRC = TRUE
+  )
+})
+
+# Rassembler les résultats
+taxa1_final <- do.call(rbind, taxa_list)
+```
