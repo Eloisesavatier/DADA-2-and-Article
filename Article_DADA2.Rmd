@@ -302,6 +302,10 @@ dadaRs <- dada(filtRs, err=errR, multithread=TRUE)
 
 C'est la même étape que pour les forward, mais appliquée aux lectures reverse, avec leur propre modèle d'erreurs (errR). On utilise un modèle séparé car les reverse ont un profil d'erreurs différent. On a vu sur les graphiques de qualité qu'ils sont de moins bonne qualité.
 
+## Interprétation
+
+
+
 
 
 ```{r}
@@ -380,17 +384,10 @@ round(colSums(track) / sum(track[, "input"]) * 100, 1)  # en % des reads bruts
 
 ---
 
+# Attribuer une taxonomie
 
-
-
-
-
-
-
-
-
-
-
-
+```{r, cache=TRUE}
+taxa1 <- assignTaxonomy(seqtab.nochim1, "/home/rstudio/Article-/silva_nr99_v138.2_toGenus_trainset.fa.gz", multithread=FALSE)
+```
 
 

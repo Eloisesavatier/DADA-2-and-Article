@@ -1382,6 +1382,8 @@ reverse, avec leur propre modèle d’erreurs (errR). On utilise un modèle
 séparé car les reverse ont un profil d’erreurs différent. On a vu sur
 les graphiques de qualité qu’ils sont de moins bonne qualité.
 
+## Interprétation
+
 ``` r
 dadaFs[[1]]
 ```
@@ -1926,3 +1928,9 @@ round(colSums(track) / sum(track[, "input"]) * 100, 1)  # en % des reads bruts
     ##     100.0      64.7      64.4      64.4      63.6      63.2
 
 ------------------------------------------------------------------------
+
+# Attribuer une taxonomie
+
+``` r
+taxa1 <- assignTaxonomy(seqtab.nochim1, "/home/rstudio/Article-/silva_nr99_v138.2_toGenus_trainset.fa.gz", multithread=FALSE)
+```
