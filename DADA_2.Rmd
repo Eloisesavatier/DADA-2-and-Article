@@ -454,7 +454,7 @@ Mais ici on peut voir que nous avons conservé la majorité de nos données brut
 # Attribuer une taxonomie
 
 ```{r}
-taxa <- assignTaxonomy(seqtab.nochim, "/home/rstudio/DADA_2/silva_nr99_v138.2_toGenus_trainset.fa.gz", multithread=TRUE)
+taxa <- assignTaxonomy(seqtab.nochim, "/home/rstudio/Article-/silva_nr99_v138.2_toGenus_trainset.fa.gz", multithread=TRUE)
 ```
 ### Commentaires
 
@@ -471,7 +471,7 @@ Cela sert à transformer les séquences d'ADN brutes en vrais noms de bactéries
 ---
 
 ```{r}
-taxa <- addSpecies(taxa, "/home/rstudio/DADA_2/silva_v138.2_assignSpecies.fa.gz")
+taxa <- addSpecies(taxa, "/home/rstudio/Article-/silva_v138.2_assignSpecies.fa.gz")
 ```
 
 ### Commentaires
