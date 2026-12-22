@@ -412,15 +412,15 @@ head(taxa1.print)
 # Évaluer la précision
 
 ```{r}
-unqs.mock <- seqtab.nochim["Mock",]
-unqs.mock <- sort(unqs.mock[unqs.mock>0], decreasing=TRUE) # Drop ASVs absent in the Mock
+unqs.mock <- seqtab.nochim1["Mock"]
+unqs.mock <- sort(unqs.mock[unqs.mock>0], decreasing=TRUE)
 cat("DADA2 inferred", length(unqs.mock), "sample sequences present in the Mock community.\n")
 ```
 
 
 ```{r}
 mock.ref <- getSequences(file.path(path, "HMP_MOCK.v35.fasta"))
-match.ref <- sum(sapply(names(unqs.mock), function(x) any(grepl(x, mock.ref))))
+match.ref <- sum(vapply(names(unqs.mock), function(x) any(grepl(x, mock.ref)), FUN.VALUE = logical(1)))
 cat("Of those,", sum(match.ref), "were exact matches to the expected reference sequences.\n")
 ```
 
@@ -456,23 +456,29 @@ theme_set(theme_bw())
 ---
 
 ```{r}
-samples.out <- rownames(seqtab.nochim)
-subject <- sapply(strsplit(samples.out, "D"), `[`, 1)
-gender <- substr(subject,1,1)
-subject <- substr(subject,2,999)
-day <- as.integer(sapply(strsplit(samples.out, "D"), `[`, 2))
-samdf <- data.frame(Subject=subject, Gender=gender, Day=day)
-samdf$When <- "Early"
-samdf$When[samdf$Day>100] <- "Late"
+samples.out <- rownames(seqtab.nochim1)
+metadata <- read.csv("/home/rstudio/Article-/SraRunTable.csv")
+rownames(metadata) <- metadata$Run
+
+samdf <- data.frame(Sample_name = metadata[samples.out, "Sample_name"])
 rownames(samdf) <- samples.out
+
+samdf$Type <- NA
+samdf$Type[grepl("-N-", samdf$Sample_name)]  <- "nez"
+samdf$Type[grepl("-NF-", samdf$Sample_name)] <- "nasopharynx"
+samdf$Type[grepl("^NC-", samdf$Sample_name)] <- "controle_negatif"
+samdf$Type[grepl("^PCR-", samdf$Sample_name)] <- "controle_PCR"
+samdf$Participant <- ifelse(grepl("^CON-", samdf$Sample_name),
+                            sub("^CON-(\\d+)-.*", "\\1", samdf$Sample_name), NA)
+table(samdf$Type)
 ```
 
 
 
 ```{r}
-ps <- phyloseq(otu_table(seqtab.nochim, taxa_are_rows=FALSE),
+ps <- phyloseq(otu_table(seqtab.nochim1, taxa_are_rows=FALSE),
                sample_data(samdf),
-               tax_table(taxa))
+               tax_table(taxa1_final))
 ps <- prune_samples(sample_names(ps) != "Mock", ps) 
 ```
 
@@ -486,7 +492,34 @@ taxa_names(ps) <- paste0("ASV", seq(ntaxa(ps)))
 ps
 ```
 
+# Nettoyage 
 
+```{r}
+# 1. Garder seulement les bactéries (retirer Archaea, chloroplastes, mitochondries)
+ps.bact <- subset_taxa(ps, Kingdom == "Bacteria" &
+                         (is.na(Order)  | Order  != "Chloroplast") &
+                         (is.na(Family) | Family != "Mitochondria"))
+
+# 2. Garder seulement les échantillons du nez et du nasopharynx (retirer les contrôles)
+ps.ech <- subset_samples(ps.bact, Type %in% c("nez", "nasopharynx"))
+
+# 3. Garder seulement les échantillons avec plus de 1000 reads
+ps.ech <- prune_samples(sample_sums(ps.ech) > 1000, ps.ech)
+
+# 4. Retirer les ASVs qui ne sont plus présentes dans aucun échantillon
+ps.ech <- prune_taxa(taxa_sums(ps.ech) > 0, ps.ech)
+
+ps.ech
+table(sample_data(ps.ech)$Type)
+```
+
+## Visualiser l'alpha-diversité :
+
+
+```{r}
+plot_richness(ps.ech, x = "Type", measures = c("Observed", "Shannon", "Simpson"),
+              color = "Type")
+```
 
 
 
