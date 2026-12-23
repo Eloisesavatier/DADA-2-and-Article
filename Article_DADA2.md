@@ -3,7 +3,7 @@ R Notebook
 
 ------------------------------------------------------------------------
 
-# “Comparing the Healthy Nose and Nasopharynx Microbiota Reveals Continuity As Well As Niche-Specificity”
+# **“Comparing the Healthy Nose and Nasopharynx Microbiota Reveals Continuity As Well As Niche-Specificity”**
 
 ------------------------------------------------------------------------
 
@@ -46,7 +46,7 @@ d’erreur.
 
 ------------------------------------------------------------------------
 
-# Préparation
+# **Préparation**
 
 Dans un premier temps, on a téléchargé et importé dans Rstudio les
 séquences nucléiques brutes issues du séquençage qui sont les fichiers
@@ -66,7 +66,7 @@ Le *SraRunTable.csv* décrit chaque échantillon, c’est lui qui dit quels
 échantillons viennent du nez et lesquels du nasopharynx.
 
 Le *read.csv()* permet de lire le tableau. *header = TRUE* indique que
-la première ligne contient les noms des colonnes, et sep = “,” que les
+la première ligne contient les noms des colonnes, et *sep = “,”* que les
 colonnes sont séparées par des virgules.
 
 ### Informations sur les métadonnées
@@ -84,7 +84,7 @@ Le motif PCR-xx-NA-NA-x sont les contrôles PCR et il y en a 8.
 
 ------------------------------------------------------------------------
 
-# Chargement de dada2 et lister les fichiers.
+# **Chargement de dada2 et lister les fichiers.**
 
 ``` r
 library(dada2); packageVersion("dada2")
@@ -539,7 +539,7 @@ si l’étape précédente a bien fonctionné avant de continuer.
 
 ------------------------------------------------------------------------
 
-# Inspecter les profils de qualité de lecture
+# **Inspecter les profils de qualité de lecture**
 
 ## Visualisation des profils de qualité des lectures directes
 
@@ -694,7 +694,7 @@ fusionner les paires.
 
 ------------------------------------------------------------------------
 
-# Filtrer et découper
+# **Filtrer et découper**
 
 ``` r
 filtFs <- file.path(path, "filtered", paste0(sample.names, "_F_filt.fastq.gz"))
@@ -794,7 +794,7 @@ celui de l’article.
 
 ------------------------------------------------------------------------
 
-# Les taux d’erreur
+# **Les taux d’erreur**
 
 ``` r
 errF <- learnErrors(filtFs, multithread=TRUE)
@@ -916,7 +916,7 @@ plotErrors(errR, nominalQ=TRUE)
 
 ------------------------------------------------------------------------
 
-# Inférence d’échantillon
+# **Inférence d’échantillon**
 
 ``` r
 dadaFs <- dada(filtFs, err=errF, multithread=TRUE)
@@ -1384,6 +1384,35 @@ les graphiques de qualité qu’ils sont de moins bonne qualité.
 
 ## Interprétation
 
+Le nombre de lecture est identique à celui des forward. Par exemple,
+pour l’échantillon 1 on a 42619. Si le forward ou le reverse est
+mauvais, les deux sont retirés. Chaque lectures forward a donc toujours
+son partenaire reverse, ce qui est indispensable pour la fusion à
+l’étape suivante.
+
+Le nombre de séquences uniques diffère un peu de celui des forward. Par
+exemple, pour l’échantillon 1, on a pour le forward 5509 séquences
+uniques alors que pour le reverse on a 5857 séquences uniques. Ou encore
+plus marquant, pour l’échantillon 8, on a pour le forward 6007 séquences
+uniques alors que pour le reverse on a 6925 séquences uniques.
+
+Ces changements de séquences uniques peuvent être dû à plusieurs effets,
+tel que le faite que les reverse sont de moins bonne qualité, donc ils
+contiennent plus d’erreurs. Une erreur crée une nouvelle séquence
+unique, d’où un peu plus de séquences uniques pour la plupart des
+échantillons. Mais, les reverses ont moins de bases 121 contre 240 donc
+leurs séquences uniques peuvent être plud courts comme l’échantillon 17.
+Moins de bases, c’est moins de positions où une erreur peut apparaître,
+d’où parfois moins de séquences uniques.
+
+Donc, pour conclure, l’inférence des ASVs est répétée sur les lectures
+reverse, avec leur propre modèle d’erreurs. Le nombre de lectures par
+échantillon est identique à celui des forward, car le filtrage élimine
+les lectures par paire. Le nombre de séquences uniques diffère un peu
+car les reverse, de moins bonne qualité, contiennent plus d’erreurs,
+mais étant plus courts, ils offrent aussi moins de positions où une
+erreur peut apparaître.
+
 ``` r
 dadaFs[[1]]
 ```
@@ -1391,6 +1420,52 @@ dadaFs[[1]]
     ## dada-class: object describing DADA2 denoising results
     ## 49 sequence variants were inferred from 5509 input unique sequences.
     ## Key parameters: OMEGA_A = 1e-40, OMEGA_C = 1e-40, BAND_SIZE = 16
+
+*“dadaFs”* est une liste avec un résultat par échantillon. Le
+*\[\[1\]\]* permet de prendre le premier élément, donc le résultat du
+premier échantillon.
+
+Pour le premier échantillon, DADA2 a trouvé 49 ASVs (de vraies séquences
+biologiques) à partir des 5 509 séquences uniques. Les 5 460 autres ont
+été identifiées comme des erreurs de séquençage. Sans cette correction,
+on aurait cru qu’il y avait 5 509 bactéries différentes dans
+l’échantillon, alors qu’il y en a en réalité 49.
+
+*“OMEGA_A”*, *“OMEGA_C”* et *“BAND_SIZE”* sont les paramètres par défaut
+de DADA2.
+
+- *“OMEGA_A”* est le seuil pour décider qu’une séquence est une vraie
+  ASV. Une séquence n’est gardée que si la probabilité qu’elle soit une
+  simple erreur est inférieure à 10^-40. Ça évite de créer de fausses
+  ASVs.
+- *“OMEGA_C”* est le seuil pour décider si une lecture peut être
+  corrigé, c’est-à-dire rattaché à une ASV.
+- *“BAND_SIZE”* limite le nombre d’insertions ou de délétions (16) que
+  DADA2 accepte quand il aligne deux séquences pour les comparer.
+
+## Interprétation
+
+Dans le tutoriel, le premier échantillon donne 128 ASVs à partir de 1
+979 séquences uniques. Le premier échantillon de l’article en a 49,
+alors qu’il a beaucoup plus de lectures. L’échantillon de l’article est
+donc moins diversifié.
+
+Ce résultat est cohérent avec l’article. Premièrement, il faut noter que
+le tutoriel analyse des selles de souris. L’intestin est un milieu très
+riche en bactéries, d’où beaucoup d’ASVs. C’est pour cela la grande
+différence. De plus l’échantillon de l’article, vient du nasopharynx.
+Les auteurs décrivent un microbiote peu riche et inégalement réparti,
+avec environ 25 genres observés dans le nasopharynx. Donc 49 ASVs pour
+environ 25 genres, c’est cohérant car un même genre peut contenir
+plusieurs ASVs.
+
+Donc, pour conclure, le premier échantillon (nasopharynx), DADA2 a
+identifié 49 ASVs à partir de 5 509 séquences uniques. Les autres
+séquences ont été considérées comme des erreurs de séquençage et
+rattachées à leur ASV d’origine. Ce nombre est bien plus faible que dans
+le tutoriel (128 ASVs dans des selles de souris), ce qui est cohérent
+avec la faible diversité du microbiote nasopharyngé décrite par De Boeck
+et al. (2017), environ 25 genres.
 
 ``` r
 dadaRs[[1]]
@@ -1400,7 +1475,16 @@ dadaRs[[1]]
     ## 34 sequence variants were inferred from 5857 input unique sequences.
     ## Key parameters: OMEGA_A = 1e-40, OMEGA_C = 1e-40, BAND_SIZE = 16
 
-# Fusionner les lectures appariées
+Pour le même échantillon, DADA2 identifie 34 ASVs à partir des lectures
+reverse, contre 49 pour les forward. Cette différence s’explique par la
+longueur des lectures reverse après filtrage (121 pb contre 240 pb). Ils
+couvrent une plus petite partie de la région V4 et ne permettent donc
+pas de distinguer toutes les variantes. Les ASVs finales seront définies
+après la fusion des lectures forward et reverse.
+
+------------------------------------------------------------------------
+
+# **Fusionner les lectures appariées**
 
 ``` r
 mergers <- mergePairs(dadaFs, filtFs, dadaRs, filtRs, verbose=TRUE)
@@ -1829,9 +1913,36 @@ head(mergers[[1]])
     ## 5      2748       5       5    121         0      0      1   TRUE
     ## 6       460       6       3    121         0      0      2   TRUE
 
+*“mergePairs()”* permet d’assembler chaque lecture forward avec sa
+lecture reverse pour reconstituer la séquence complète de la région V4.
+Il utilise pour cela *“dadaFs”* et *“dadaRs”* qui sont les ASVs trouvées
+dans les lectures forward et reverse. Il utilise, également, *“filtFs”*
+et *“filtRs”* qui sont les fichiers filtrés, pour savoir quel lecture
+forward va avec quel lecture reverse.
+
+## Interprétation
+
+Les lectures forward et reverse sont fusionnés pour reconstituer la
+séquence complète de la région V4. Pour le premier échantillon, le
+chevauchement entre les deux lectures est de 121 pb, sans aucune
+différence (nmismatch = 0, nindel = 0), ce qui confirme que les
+paramètres de troncature laissent un chevauchement suffisant. La
+séquence la plus abondante représente environ 37 % des lectures de
+l’échantillon, ce qui est cohérent avec la dominance de quelques genres
+décrite par De Boeck et al. (2017) dans le nasopharynx.
+
+Environ 99 % des paires de lecture ont pu être fusionnées dans chaque
+échantillon. C’est bien plus que dans l’article, où environ 26 % des
+lectures filtrés ont été perdus à cette étape (Tableau supplémentaire
+S1). Cette différence s’explique probablement par la troncature des
+lectures reverse à 160 pb. En retirant leur fin de mauvaise qualité, la
+zone de chevauchement ne contient que des bases fiables, ce qui limite
+les désaccords entre les deux lectures. Les auteurs rejetaient toute
+paire présentant au moins une base en désaccord.
+
 ------------------------------------------------------------------------
 
-# Construire une table de séquence
+# **Construire une table de séquence**
 
 ``` r
 seqtab <- makeSequenceTable(mergers)
@@ -1840,6 +1951,25 @@ dim(seqtab)
 
     ## [1]  202 5190
 
+*“makeSequenceTable()”* permet de rassembler les séquences fusionnées de
+tous les échantillons dans un seul tableau, qu’on appelle table d’ASVs.
+
+- Chaque ligne est un échantillon.
+- Chaque colonne est une ASV
+- Chaque case contient le nombre de lectures de cette ASV dans cet
+  échantillon.
+
+## Interprétation
+
+Les séquences fusionnées de tous les échantillons sont rassemblées dans
+une table d’ASVs, avec en lignes les 202 échantillons et en colonnes les
+5 190 ASVs. Chaque case indique le nombre de lectures d’une ASV dans un
+échantillon. Ce nombre total d’ASVs est élevé par rapport au tutoriel
+(il y a 20 échantillons et 293 ASVs), car il cumule les ASVs de 202
+échantillons venant de 100 personnes, dont beaucoup sont rares ou
+propres à un seul échantillon. Il comprend aussi des chimères, qui
+seront retirées après.
+
 ``` r
 table(nchar(getSequences(seqtab)))
 ```
@@ -1847,6 +1977,16 @@ table(nchar(getSequences(seqtab)))
     ## 
     ##  240  241  244  254  270  275  281  285  287  288  294  296  302  310  317  341 
     ## 5172    1    2    1    2    1    2    1    1    1    1    1    1    1    1    1
+
+On peut voir que 5172 des 5190 ASVs (99,7 %) font exactement 240 pb.
+Seules 18 ASVs ont une autre longueur.
+
+La lecture forward fait 240 bases et couvre le début de la région V4. La
+lecture reverse, après qu’on a coupé ses 35 premières bases, s’arrête
+avant la fin de la lecture forward. La séquence fusionnée est donc
+limitée par la longueur de la lecture forward, soit 240 pb.
+
+Il y a 18 séquences de longueur anormale.
 
 ``` r
 seqtab2 <- seqtab[, nchar(colnames(seqtab)) == 240]
@@ -1996,9 +2136,19 @@ cat("Of those,", sum(match.ref), "were exact matches to the expected reference s
 
     ## Of those, 0 were exact matches to the expected reference sequences.
 
+------------------------------------------------------------------------
+
 # Phyloseq
 
 ## Principe phyloseq
+
+Le package phyloseq est un outil conçu pour l’analyse, la manipulation
+et la visualisation de données de microbiome. Une fois les données
+structurées dans un objet phyloseq on peut les visualiser en générant
+des graphiques de diversité (alpha-diversité, bêta-diversité). On peut
+filter et agréger les données en regroupant les abondances par niveau
+taxonomique et on peut exporter les données en transférant les données
+vers d’autres packages statistiques.
 
 ### Instalation igraph, phyloseq, Biostring et ggplot2
 
@@ -2154,6 +2304,12 @@ ps
     ## sample_data() Sample Data:       [ 202 samples by 3 sample variables ]
     ## tax_table()   Taxonomy Table:    [ 4584 taxa by 7 taxonomic ranks ]
     ## refseq()      DNAStringSet:      [ 4584 reference sequences ]
+
+------------------------------------------------------------------------
+
+------------------------------------------------------------------------
+
+# **Analyse des données de l’article**
 
 # Nettoyage
 
