@@ -381,11 +381,15 @@ Les séquences fusionnées de tous les échantillons sont rassemblées dans une 
 table(nchar(getSequences(seqtab)))
 ```
 
-On peut voir que 5172 des 5190 ASVs (99,7 %) font exactement 240 pb. Seules 18 ASVs ont une autre longueur. 
+On peut voir que 5 172 des 5 190 ASV (soit environ 99,7 %) mesurent exactement 240 pb, et 18 ASV dépassent cette taille (dont 15 ASV de plus de 251 pb). 
 
-La lecture forward fait 240 bases et couvre le début de la région V4. La lecture reverse, après qu'on a coupé ses 35 premières bases, s'arrête avant la fin de la lecture forward. La séquence fusionnée est donc limitée par la longueur de la lecture forward, soit 240 pb.
+La plus part des ASV font 240 pb car ce sont les paramètres de filtrage qui nous permettent de savoir. Avec *"truncLen = c(240, 156)"* et *"trimLeft = c(0, 35)"*, la lecture forward (240 pb) couvre le début de la région V4, tandis que la lecture reverse est coupé de ses 35 premières bases puis coupé à 156 pb. Or cela reste dans la zone déjà couverte par le forward (sans dépasser son extrémité). La séquence fusionnée est donc plafonnée à 240 pb. 
 
-Il y a 18 séquences de longueur anormale.
+Donc, pour conclure, 99,7 % des ASVs (5 172 sur 5 190) mesurent exactement 240 pb. Cette longueur correspond à celle de la lecture forward après troncature : la lecture reverse, coupé de ses 35 premières bases, ne couvre pas la fin de la région V4 (environ 253 pb). Les 18 ASVs plus longues proviennent probablement d'amplifications non spécifiques, par exemple d'ADN humain ou encore d'indel ou d'artefact résiduel de fusion/débruitage. 
+
+Les auteurs de l'article ont écarté les ASV de plus de 251 bases lors du contrôle qualité. Le tableau S1 montre que cette étape n’a eu qu’un impact limité sur le volume total des lectures, passant de 4 328 922 à 4 325 664 lectures (soit 3 258 lectures, moins de 0,1 %). Comme De Boeck et al., qui ont retiré les ASVs de plus de 251 bases, nous les retirons et ne gardons que les séquences de 240 pb.
+
+### Retirer les 18 séquences de plus de 240 pb
 
 ```{r}
 seqtab2 <- seqtab[, nchar(colnames(seqtab)) == 240]
@@ -395,9 +399,15 @@ dim(seqtab2)
 1 - sum(seqtab2) / sum(seqtab)
 ```
 
+*"nchar(colnames(seqtab))"* permet de donner la longueur de chaque ASV. *"== 240"* permet de garder seulement les colonnes de 240 pb. La dernière ligne calcule la proportion de reads perdus. 
+
+Après le retrait des 18 ASVs de longueur différente de 240 pb, il reste 5 172 ASVs. Ces séquences ne représentaient que 0,008 % des lectures, ce qui confirme qu'il s'agissait d'artefacts rares. De Boeck et al. obtiennent une perte également négligeable à cette étape, d'environ 0,08 % des lectures.
+
 ```{r}
 table(nchar(getSequences(seqtab2)))
 ```
+
+La comparaison de la distribution des longueurs avant (seqtab) et après (seqtab2) le filtrage confirme que seules les 18 ASVs de longueur anormale ont été retirées. Les 5 172 ASVs de 240 pb sont toutes conservées.
 
 ---
 
@@ -408,10 +418,33 @@ seqtab.nochim1 <- removeBimeraDenovo(seqtab2, method="consensus", multithread=TR
 dim(seqtab.nochim1)
 ```
 
+Définition d'une chimère : Pendant la PCR, il arrive qu'une copie de l'ADN s'arrête en cours de route. Ce morceau incomplet peut ensuite se fixer sur la séquence d'une autre bactérie et être complété à partir d'elle. On obtient une séquence artificielle, moitié bactérie A, moitié bactérie B, qui n'existe pas dans la nature. DADA2 ne peut pas la repérer comme une erreur de séquençage, car elle est lue correctement.
+
+Pour chaque ASV, *"removeBimeraDenovo()"* permet de chercher si elle peut être reconstituée exactement en assemblant le début d'une ASV plus abondante et la fin d'une autre ASV plus abondante. Si c'est le cas, c'est une chimère formée de deux parents.
+
+Le mot *"de novo"* veut dire qu'on n'utilise pas de base de données de référence. Les parents sont cherchés parmi les ASVs des propres données de l'article.
+
+*"method = "consensus""* permet de faire une recherche échantillon par échantillon. Une ASV est retirée si elle est identifiée comme chimère dans la majorité des échantillons où elle apparaît.
+
+## Interprétation
+
+Il y a 588 chimères sur 5 172 ASVs, soit environ 11 % des ASVs. Dans le tutoriel, environ 20 % des ASVs étaient des chimères (61 sur 293). La proportion de chimère de l'article est plus faible, mais du même ordre.
+
+Ce chiffre compte les ASVs, pas les lectures. Les chimères sont généralement rares. Elles représentent beaucoup de séquences différentes, mais peu de lecture. Dans le tutoriel, environ 20 % des ASVs étaient des chimères, mais elles ne représentaient qu'environ 4 % des lectures.
+
+Les auteurs ont perdu très peu de lectures à cette étape, de 4 360 521 à 4 328 922 d'après le tableau S1, soit environ 0,7 % des reads.
+
+Pour conclure, les chimères sont des séquences artificielles formées pendant la PCR par l'assemblage de deux séquences parentes. La fonction *"removeBimeraDenovo()"* en identifie 588 sur 5 172 ASVs (environ 11 %), qui sont retirées. Il reste 4584 ASVs. La méthode consensus identifie les chimères échantillon par échantillon, puis retire celles qui sont détectées comme chimères dans la majorité des échantillons où elles apparaissent.
+
 ```{r}
 sum(seqtab.nochim1)/sum(seqtab2)
 ```
 
+Cette ligne de code permet de donner la proportion de lecture conservés après le retrait des chimères.
+
+On voit 0,9936, c'est-à-dire que 99,36% des lectures sont conservés après le retrait des chimères. On perd seulement 0,64 % des lectures.
+
+Les chimères représentent environ 11% des ASVs, mais seulement 0,64% des lectures (99,36 % des lectures sont conservés). Ce sont donc des séquences nombreuses mais rares, ce qui est attendu pour des artefacts de PCR. Ce résultat est très proche de celui de De Boeck et al., qui perdent environ 0,7 % des lectures à cette étape.
 
 ---
 
@@ -426,10 +459,30 @@ rownames(track) <- sample.names
 head(track)
 ```
 
+Ce tableau fait le bilan de tout le pipeline. Pour ces 6 échantillons, on garde au final 63 à 70 % des lectures de départ, et presque toutes les pertes viennent du filtrage.
+
+D'abord on crée une fonction *"getN"* qui permet de compter le nombre total de lectures dans un objet DADA2. *"getUniques()"* permet de donner le nombre de lectures de chaque séquence, et *"sum()"* les additionne.
+
+*"sapply(dadaFs, getN)"* permet d'appliquer *"getN"* à chaque échantillon de "*dadaFs"*, ce qui donne le nombre de lectures après débruitage. On fait de même pour *"dadaRs"* et *"mergers"*. *"rowSums(seqtab.nochim)"* permet d'additionner chaque ligne de la table finale, ce qui donne le nombre de lectures par échantillon après le retrait des chimères. *"cbind()"* permet de coller toutes ces colonnes côte à côte, avec *"out"* (avant et après filtrage) en premier.
+
+## Interprétation
+
+Par exemple, pour l'échantillon 1, il y a au début 60203 lecture, puis à la fin il reste 42215 lecture. On a concerver 70% des lectures après toutes ces étapes.
+
+Les pertes ont lieu presque uniquement au filtrage. De *"input"* à *"filtered"*, on perd environ 30 % des lectures. Ensuite, chaque étape fait perdre moins de 1 % : le débruitage (denoised), la fusion (merged) et les chimères (nonchim). C'est exactement ce que recommande le tutoriel. Il ne devrait pas y avoir de grosse perte en dehors du filtrage. Si c'était le cas, ce serait le signe d'un problème, par exemple des lectures trop courts pour se chevaucher.
+
+Si on compare les analyses faites là avec l'analyse de l'article, on a deux analyses très proche au niveau de filtrage pour l'article on a 64% des lectures aprè le fitrage et pour mes analyses on a entre 63 à 71% après le filtrage de qualité. Puis à la fusion, les auteurs de l'article perdent environ 26% (47% des lectures) des lectures filtrés, alors que nos analyse montre moins de 1% (63 à 70%). C'est probablement lié à la troncature des reverse, qui élimine leur fin de mauvaise qualité avant la fusion. A la fin, on gardes environ 2/3 des lecturs bruts, contre un peu moins de la moitié dans l'article.
+
+Donc, pour conclure, le tableau de suivi montre le nombre de lectures de chaque échantillon à chaque étape du pipeline. L'essentiel de la perte a lieu au filtrage (environ 30 % des reads). Les étapes suivantes (débruitage, fusion, retrait des chimères) font chacune perdre moins de 1 % des lectures, ce qui indique que le pipeline s'est déroulé sans problème. Au final, environ deux tiers des lectures bruts sont conservés, contre environ 47 % chez De Boeck et al. Cette différence vient surtout de l'étape de fusion, où les auteurs perdent environ un quart de leurs lectures filtrés.
+
+
 ```{r}
 colSums(track)            # total de reads à chaque étape
 round(colSums(track) / sum(track[, "input"]) * 100, 1)  # en % des reads bruts
 ```
+
+Sur l'ensemble des 202 échantillons, 63,2% des lectures bruts sont conservés à la fin du pipeline (4 660 636 sur 7 376 017). Le filtrage conserve 64,7% des lectures, une proportion presque identique à celle de De Boeck et al., qui en gardent 63,9%. Le retrait des chimères donne aussi des résultats très proches (moins de 1% de lectures perdus). La principale différence concerne la fusion des paires. Nous conservons 98 % des lectures filtrés (63,6%), contre 74% (47,3%) pour les auteurs. Cette différence s'explique probablement par la troncature des lectures reverse, qui retire leur fin de mauvaise qualité et limite les désaccords dans la zone de chevauchement. En contrepartie, nos ASVs mesurent 240 pb et ne couvrent pas l'extrémité de la région V4. Au final, nous conservons 63% des lectures bruts, contre 47% dans l'article.
+
 
 ---
 
@@ -438,6 +491,8 @@ round(colSums(track) / sum(track[, "input"]) * 100, 1)  # en % des reads bruts
 ```{r, cache=TRUE}
 taxa1 <- assignTaxonomy(seqtab.nochim1, "/home/rstudio/Article-/silva_nr99_v138.2_toGenus_trainset.fa.gz", multithread=FALSE)
 ```
+
+Cette fonction donne un nom de bactérie à chacune des 4 584 ASVs, du règne jusqu'au genre : Kingdom, Phylum, Class, Order, Family, Genus. Elle compare chaque ASV à la base de données SILVA, qui contient des milliers de séquences d'ARNr 16S de bactéries déjà identifiées.
 
 ```{r, cache=TRUE}
 # Extraire les séquences et diviser en lots
@@ -459,12 +514,27 @@ taxa_list <- lapply(chunks, function(sub_seqs) {
 taxa1_final <- do.call(rbind, taxa_list)
 ```
 
+Cette fonction ajoute une colonne Species (l'espèce). Elle fonctionne différemment : elle cherche une correspondance exacte, à 100 %, entre l'ASV et une séquence de référence. Une espèce n'est donnée que si l'ASV correspond exactement à cette espèce et que le genre trouvé avant est le même. C'est très strict, car une seule base de différence peut séparer deux espèces.
+
+D'abord, on extrait les noms des séquences et on définit une taille de lot à 300. La fonction *"split"* découpe ensuite la grande liste en petits paquets. Ensuite, *"lapply"* applique addSpecies sur chaque paquet individuellement, ce qui consomme beaucoup moins de RAM. Enfin, *"do.call"* rassemble toutes ces petites tables en une seule grande table finale.
+
+Pour éviter un manque de mémoire, l'assignation des espèces est faite par lots de 300 ASVs. Chaque lot est traité séparément par *"addSpecies()"*, puis les résultats sont rassemblés dans une seule table.
+
+On s'attend a voir beaucoup d'ASVs avec NA pour l'espèce. Et cela est normal, parce que la région V4 est courte et que nos séquences ne font que 240 pb. Les espèces d'un même genre ont souvent une région V4 identique. C'est le cas de nombreuses espèces de Streptococcus, Staphylococcus ou Corynebacterium, justement très présentes dans le nez. Les auteurs de l'article travaillent d'ailleurs surtout au niveau du genre et des ASVs, pas de l'espèce.
+
+Les auteurs ont utilisé SILVA 123 (2015), et ici on utilise SILVA 138.2, plus récente. La classification des bactéries a changé entre les deux versions, et certains genres ont été renommés ou regroupés. On pourrait donc trouver quelques noms un peu différents de ceux de l'article.
+
 ```{r}
 taxa1.print <- taxa1_final   # copie pour l'affichage
 rownames(taxa1.print) <- NULL   # retire les séquences (trop longues à afficher)
 head(taxa1.print)
 ```
 
+Les six ASVs les plus abondantes appartiennent aux genres *Corynebacterium* (deux ASVs), *Dolosigranulum*, *Moraxella*, *Staphylococcus* et *Lawsonella*. Ces résultats sont cohérents avec De Boeck et al. (2017), qui décrivent un profil mixte à *Staphylococcus*, *Corynebacterium* et *Dolosigranulum*, majoritaire dans le nez, ainsi que des profils dominés par *Moraxella*. Les noms de phylums diffèrent de ceux de l'article (*Bacillota* au lieu de *Firmicutes*, par exemple), car SILVA 138.2 utilise la nomenclature mise à jour en 2021.
+
+Les espèces trouvées sont, *Dolosigranulum pigrum* qui est une espèce donnée par les auteurs. C'est une bactérie typique du nez, souvent associée à un microbiote en bonne santé. Il y a aussi *Lawsonella clevelandensis* C'est aussi la seule espèce décrite de ce genre. Elle n'apparaît pas dans l'article, sûrement parce que le genre Lawsonella n'existait pas encore dans SILVA 123.
+
+L'assignation au niveau de l'espèce identifie *Dolosigranulum pigrum*, comme De Boeck et al., ainsi que *Lawsonella clevelandensis*, un genre absent de la version de SILVA utilisée par les auteurs. Les autres ASVs abondantes (*Corynebacterium*, *Moraxella*, *Staphylococcus*) n'ont pas d'espèce assignée (NA), car plusieurs espèces partagent la même séquence V4. Les auteurs rencontrent la même limite. Ils proposent plusieurs espèces possibles pour *Corynebacterium* et *Moraxella*, et ne peuvent pas distinguer les espèces de *Staphylococcus*.
 
 ---
 
@@ -476,13 +546,15 @@ unqs.mock <- sort(unqs.mock[unqs.mock>0], decreasing=TRUE)
 cat("DADA2 inferred", length(unqs.mock), "sample sequences present in the Mock community.\n")
 ```
 
-
 ```{r}
 mock.ref <- getSequences(file.path(path, "HMP_MOCK.v35.fasta"))
 match.ref <- sum(vapply(names(unqs.mock), function(x) any(grepl(x, mock.ref)), FUN.VALUE = logical(1)))
 cat("Of those,", sum(match.ref), "were exact matches to the expected reference sequences.\n")
 ```
 
+Le jeu de données de De Boeck et al. ne contient pas de communauté Mock (communauté artificielle de composition connue). Le code du tutoriel renvoie donc 0 séquence, non pas parce que DADA2 a échoué, mais parce qu'il n'y a aucun échantillon Mock à analyser. La précision du pipeline n'a donc pas pu être évaluée de cette manière. Elle a été vérifiée autrement : par le suivi du nombre de lectures à chaque étape, par la comparaison avec le Tableau S1 de l'article, et par la cohérence des genres identifiés avec ceux décrits par les auteurs.
+
+Les contrôles négatifs seront utilisés pour identifier et retirer les contaminants.
 
 ---
 
@@ -500,6 +572,7 @@ BiocManager::install("phyloseq", update = FALSE)
 library(phyloseq); packageVersion("phyloseq")
 ```
 
+Le package phyloseq (version 1.56.0), installé depuis Bioconductor, permet de regrouper la table d'ASVs, la taxonomie et les métadonnées dans un seul objet, puis de réaliser les analyses de diversité et les graphiques. Le package igraph, nécessaire à phyloseq, a été compilé depuis les sources pour éviter des problèmes d'installation sur le serveur.
 
 ```{r}
 library(Biostrings); packageVersion("Biostrings")
@@ -514,6 +587,7 @@ library(ggplot2); packageVersion("ggplot2")
 theme_set(theme_bw())
 ```
 
+On définit un thème graphique à fond blanc pour tous les graphiques suivants, plus lisible pour le rapport.
 
 ---
 
@@ -535,14 +609,20 @@ samdf$Participant <- ifelse(grepl("^CON-", samdf$Sample_name),
 table(samdf$Type)
 ```
 
+Les deux premières lignes et le *"rownames(samdf) <- samples.out"* sont les mêmes que dans le tutoriel. Seule la façon de remplir les colonnes change, parce que l'information vient du SraRunTable et pas du nom de fichier.
 
+Dans le tutoriel, les métadonnées (sexe, numéro de la souris, jour de prélèvement) sont extraites des noms d'échantillons. Les échantillons de l'article étant nommés par leur identifiant ENA (ERR…), les métadonnées sont récupérées dans le fichier SraRunTable. Le type d'échantillon (nez, nasopharynx, contrôle négatif ou contrôle PCR) et le numéro du participant sont déduits de la colonne Sample_name. C'est pour cela qu'il a fallu changer le code en fonction des metadonnées de l'article.
 
 ```{r}
 ps <- phyloseq(otu_table(seqtab.nochim1, taxa_are_rows=FALSE),
                sample_data(samdf),
                tax_table(taxa1_final))
+
+# Aucun échantillon Mock dans nos données : cette ligne ne retire rien
 ps <- prune_samples(sample_names(ps) != "Mock", ps) 
 ```
+
+Contrairement au tutoriel, aucun échantillon Mock n'est retiré, puisque notre jeu de données n'en contient pas. Les contrôles négatifs sont conservés à ce stade pour identifier les contaminants.
 
 ---
 
@@ -554,6 +634,9 @@ taxa_names(ps) <- paste0("ASV", seq(ntaxa(ps)))
 ps
 ```
 
+Pour l'instant, chaque ASV porte comme nom sa séquence de 240 lettres, ce qui est illisible dans les tableaux et les graphiques. *DNAStringSet(taxa_names(ps))* transforme ces séquences en objet ADN (avec Biostrings), et *merge_phyloseq()* les range dans *ps*, dans une partie appelée *refseq*. On ne les perd donc pas. *taxa_names(ps) <- paste0("ASV", ...)* renomme les ASVs ASV1, ASV2, ASV3…, de la plus abondante à la moins abondante. *ps* affiche le résumé de l'objet.
+
+L'objet phyloseq rassemble la table d'abondances (4 584 ASVs dans 202 échantillons), les métadonnées (type d'échantillon et participant), la taxonomie (7 niveaux, du règne à l'espèce) et les séquences des ASVs. Les ASVs sont renommées ASV1 à ASV4584 par ordre d'abondance décroissante, pour faciliter la lecture.
 
 ---
 
@@ -562,6 +645,8 @@ ps
 # **Analyse des données de l'article**
 
 # Nettoyage 
+
+Le tutoriel passe directement aux graphiques. Mais les données ici contiennent des contrôles et peut-être des séquences non bactériennes, que les auteurs ont retirés avant leurs analyses. Ils ont éliminé les ASVs classées comme Archaea, chloroplastes ou mitochondries, et gardé seulement les échantillons avec plus de 1000 reads au total.
 
 ```{r}
 # 1. Garder seulement les bactéries (retirer Archaea, chloroplastes, mitochondries)
@@ -582,12 +667,30 @@ ps.ech
 table(sample_data(ps.ech)$Type)
 ```
 
-## Visualiser l'alpha-diversité :
+*subset_taxa()* permet de garder les ASVs dont le règne est Bacteria, et qui ne sont ni des chloroplastes (ADN de plantes) ni des mitochondries (ADN humain). *is.na(...)* permet d'éviter de retirer les ASVs dont l'ordre ou la famille est inconnu. *subset_samples()* permet de garder uniquement les échantillons dont le Type est nez ou nasopharynx. *sample_sums()* donne le nombre total de lecture de chaque échantillon, et *prune_samples()* retire ceux qui en ont 1 000 ou moins, comme dans l'article.
+*taxa_sums()* donne le nombre total de lectures de chaque ASV. Les ASVs qui n'étaient présentes que dans les contrôles tombent à 0 et sont retirées.
 
+Comme De Boeck et al., on retire les ASVs non bactériennes (Archaea, chloroplastes, mitochondries), les contrôles, puis les échantillons ayant moins de 1 000 lectures. Il reste 178 échantillons (93 du nasopharynx et 85 du nez) et 4192 ASVs. Ces effectifs sont très proches de ceux de l'article (92 et 84 échantillons). La légère différence s'explique probablement par un critère supplémentaire des auteurs, qui exigeaient au moins cinq fois plus de reads que dans les contrôles négatifs.
+
+---
+
+# *Visualiser l'alpha-diversité :*
 
 ```{r}
 plot_richness(ps.ech, x = "Type", measures = c("Observed", "Shannon", "Simpson"),
               color = "Type")
+```
+
+```{r}
+p <- plot_richness(ps.ech, x = "Type", measures = c("Observed", "Shannon", "Simpson"),
+                   color = "Type")
+p + geom_boxplot(alpha = 0.3, outlier.shape = NA)
+
+rich <- estimate_richness(ps.ech, measures = c("Observed", "Shannon", "Simpson"))
+rich$Type <- sample_data(ps.ech)$Type
+aggregate(cbind(Observed, Shannon, Simpson) ~ Type, data = rich, FUN = median)
+wilcox.test(Observed ~ Type, data = rich)
+wilcox.test(Shannon ~ Type, data = rich)
 ```
 
 
